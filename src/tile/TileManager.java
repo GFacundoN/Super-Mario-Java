@@ -20,6 +20,9 @@ public class TileManager {
     // Agregar un array para guardar el estado inicial del mapa
     private int[][] initialMapTileNum; 
 
+    // Bloques "?" que contienen un power-up {columna, fila}; el resto da monedas
+    private static final int[][] POWER_UP_BLOCKS = {{21, 9}, {78, 9}, {109, 5}};
+
 
     public TileManager(GamePanel gp){
         this.gp = gp;
@@ -112,6 +115,15 @@ public class TileManager {
                 mapTileNum[col][row] = initialMapTileNum[col][row];
             }
         }
+    }
+
+    public boolean isPowerUpBlock(int col, int row) {
+        for (int[] block : POWER_UP_BLOCKS) {
+            if (block[0] == col && block[1] == row) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public void draw(Graphics2D g2, int cameraX, int cameraY) {
