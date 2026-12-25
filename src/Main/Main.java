@@ -12,7 +12,7 @@ public class Main {
 
         // Cargar la imagen del icono
         try {
-            ImageIcon logoIcon = new ImageIcon("/res/icon.png");
+            ImageIcon logoIcon = new ImageIcon(Main.class.getResource("/res/icon.png"));
             window.setIconImage(logoIcon.getImage());
         } catch (Exception e) {
             System.err.println("Error al cargar el logo: " + e.getMessage());

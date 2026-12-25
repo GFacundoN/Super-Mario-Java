@@ -99,6 +99,7 @@ public class Menu {
             gp.startNewGame();
             gp.isInMenu = false;
         } else if (selectedOption == 1) {
+            gp.keyH.lastKeyPressed = '\0'; // Descartar la tecla usada para navegar
             isChangingName = true; // Cambiar a modo de cambio de nombre
         } else if (selectedOption == 2) {
             System.exit(0); // Salir del juego

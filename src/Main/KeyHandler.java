@@ -5,9 +5,10 @@ import java.awt.event.KeyListener;
 
 public class KeyHandler implements KeyListener {
     
-    public boolean upPressed, downPressed, leftPressed, rightPressed, shiftPressed, enterPressed, xPressed;
-    public boolean pausePressed = false;
-    public char lastKeyPressed = '\0'; // Última tecla presionada
+    public volatile boolean upPressed, downPressed, leftPressed, rightPressed, shiftPressed, enterPressed, xPressed;
+    public volatile boolean pausePressed = false;
+    private boolean pauseHeld = false; // Evita alternar la pausa al mantener la tecla
+    public volatile char lastKeyPressed = '\0'; // Última tecla presionada
     
     @Override
     public void keyTyped(KeyEvent e) {
@@ -40,7 +41,10 @@ public class KeyHandler implements KeyListener {
             xPressed = true;
         }
         if (code == KeyEvent.VK_ESCAPE || code == KeyEvent.VK_P) {
-            pausePressed = true;
+            if (!pauseHeld) {
+                pausePressed = true;
+                pauseHeld = true;
+            }
         }
         
         // Guardar la última tecla presionada como carácter (para nombres)
@@ -78,6 +82,7 @@ public class KeyHandler implements KeyListener {
         }
         if (code == KeyEvent.VK_ESCAPE || code == KeyEvent.VK_P) {
             pausePressed = false;
+            pauseHeld = false;
         }
     }
 }
