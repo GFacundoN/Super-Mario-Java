@@ -44,6 +44,9 @@ public class GamePanel extends JPanel implements Runnable {
     public SoundManager soundManager;
     public MusicManager musicManager;
     Thread gameThread;
+    // La lógica corre en gameThread y el dibujo en el hilo de Swing: nunca a la vez
+    private final Object stateLock = new Object();
+    private static final int GROUND_Y = 576;
 
     public Player player;
     public ArrayList<Enemy> enemies = new ArrayList<>();
@@ -62,10 +65,8 @@ public class GamePanel extends JPanel implements Runnable {
     public String playerName = "";
     public int coinCount = 0;
     private Image coinImage;
-    private Image nubeImage;
     
     public ArrayList<PowerUp> powerUps = new ArrayList<>();
-    public int luckyBlocksHit = 0;
     
     public ArrayList<BrickParticle> brickParticles = new ArrayList<>();
     
@@ -176,30 +177,41 @@ try {
         double delta = 0;
         long lastTime = System.nanoTime();
         long currentTime;
-        long timer = 0;
-        int drawCount = 0;
 
         while (gameThread != null) {
             currentTime = System.nanoTime();
-            delta += (currentTime - lastTime) / drawInterval;
-            timer += (currentTime - lastTime);
+            // Tope para no acelerar el juego después de una demora
+            delta = Math.min(delta + (currentTime - lastTime) / drawInterval, 5);
             lastTime = currentTime;
 
             if (delta >= 1) {
                 update();
                 repaint();
                 delta--;
-                drawCount++;
-            }
-
-            if (timer >= 1000000000) {
-                drawCount = 0;
-                timer = 0;
+            } else {
+                try {
+                    Thread.sleep(1);
+                } catch (InterruptedException e) {
+                    return;
+                }
             }
         }
     }
 
     public void update() {
+        synchronized (stateLock) {
+            updateState();
+        }
+    }
+
+    private void updateState() {
+        if (isVictory) {
+            if (System.currentTimeMillis() - victoryStartTime > victoryDelay) {
+                resetGame();
+            }
+            return;
+        }
+
         if (isGameOver) {
             if (System.currentTimeMillis() - gameOverStartTime > gameOverDelay) {
                 resetGame();
@@ -245,15 +257,18 @@ try {
             }
             return;
         } else {
-            if (!musicManager.isPlaying() && !isGameOver && !isVictory) {
+            if (player.isDead()) {
+                musicManager.stopMusic();
+            } else if (!musicManager.isPlaying() && !isTouchingFlag) {
                 musicManager.playMusic(MusicManager.GROUND_THEME, true);
             }
             
             gameStartFrameCounter++;
             
-            if (!isTouchingFlag && !isVictory && gameStartFrameCounter > 10 && player.collisionBounds.intersects(flagPole.collisionBounds)) {
+            if (!isTouchingFlag && !player.isDead() && gameStartFrameCounter > 10 && player.hasReached(flagPole.getWorldX())) {
                 isTouchingFlag = true;
                 flagPole.touchFlag();
+                player.grabFlag(flagPole.getWorldX(), flagPole.getWorldY());
                 musicManager.stopMusic();
                 soundManager.stopAllSounds();
                 soundManager.playSound(SoundManager.STAGE_CLEAR);
@@ -262,14 +277,12 @@ try {
             if (isTouchingFlag && !isVictory) {
                 flagPole.update();
                 
-                if (flagPole.isFlagAtBottom() && !isWalkingToCastle) {
-                    isWalkingToCastle = true;
-                }
-                
-                if (isWalkingToCastle) {
+                if (!isWalkingToCastle) {
+                    boolean marioAtBottom = player.slideDownFlag(GROUND_Y - tileSize / 2);
+                    isWalkingToCastle = marioAtBottom && flagPole.isFlagAtBottom();
+                } else {
                     if (player.worldX < castle.worldX - tileSize) {
-                        player.worldX += 3;
-                        player.direction = "Right";
+                        player.walkToCastle(GROUND_Y);
                     } else if (!isVictory) {
                         isVictory = true;
                         victoryStartTime = System.currentTimeMillis();
@@ -343,7 +356,7 @@ try {
                 }
             }
             
-            if (!isVictory) {
+            if (!isTouchingFlag && !player.isDead()) {
                 timerCounter++;
                 if (timerCounter >= 60) {
                     if (levelTimer > 0) {
@@ -356,8 +369,8 @@ try {
                         soundManager.playSound(SoundManager.HURRY_UP);
                     }
                     
-                    if (levelTimer <= 0 && !player.isDead()) {
-                        player.die();
+                    if (levelTimer <= 0) {
+                        player.dieInstantly();
                     }
                 }
             }
@@ -370,8 +383,10 @@ try {
                 }
             }
 
-            checkCollisions();
-            checkPowerUpCollisions();
+            if (!isTouchingFlag && !player.isDead()) {
+                checkCollisions();
+                checkPowerUpCollisions();
+            }
             updateCamera();
         }
     }
@@ -380,8 +395,12 @@ try {
     @Override
     public void paintComponent(Graphics g) {
         super.paintComponent(g);
-        Graphics2D g2 = (Graphics2D) g;
+        synchronized (stateLock) {
+            drawState((Graphics2D) g);
+        }
+    }
 
+    private void drawState(Graphics2D g2) {
         if (isGameOver) {
             drawGameOver(g2);
             g2.dispose();
@@ -396,11 +415,6 @@ try {
 
         if (isVictory) {
             drawVictoryScreen(g2);
-            if (System.currentTimeMillis() - victoryStartTime > victoryDelay) {
-                soundManager.stopAllSounds();
-                musicManager.stopMusic();
-                resetGame();
-            }
             g2.dispose();
             return;
         }
@@ -505,10 +519,10 @@ try {
     public void checkCollisions() {
         for (Enemy enemy : enemies) {
             if (player.collisionBounds.intersects(enemy.collisionBounds) && enemy.isAlive) {
-                int marioBottom = (int)(player.worldY + player.collisionBounds.height);
+                int marioBottom = player.worldY + tileSize;
                 int enemyTop = enemy.worldY;
                 
-                int marioCenterX = player.worldX + player.collisionBounds.width / 2;
+                int marioCenterX = player.worldX + tileSize / 2;
                 int enemyCenterX = enemy.worldX + enemy.collisionBounds.width / 2;
                 
                 int horizontalDistance = Math.abs(marioCenterX - enemyCenterX);
@@ -518,6 +532,7 @@ try {
                     horizontalDistance < tileSize * 0.6) {
                     
                     enemy.die();
+                    player.killsCont++;
                     player.velocityY = -5;
                     soundManager.playSound(SoundManager.KICK_KILL);
                 } else {
@@ -556,7 +571,6 @@ try {
 
         coinCount = 0;
         powerUps.clear();
-        luckyBlocksHit = 0;
         brickParticles.clear();
         coinAnimations.clear();
         blockBumps.clear();
@@ -744,7 +758,6 @@ try {
 
         String coinText = " X " + coinCount;
         g2.drawString(coinText, coinX + scaledWidth + 10, coinY - 4 + textHeight / 4);
-        g2.drawImage(nubeImage, 1100, 16, scaledWidth + 20, scaledHeight + 10, null);
         
         g2.setFont(gameFont.deriveFont(Font.PLAIN, 20));
         if (levelTimer <= 100) {

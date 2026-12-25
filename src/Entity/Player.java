@@ -57,7 +57,7 @@ public class Player extends Entity {
         this.keyH = keyH;
         setDefaultValues();
         getPlayerImage();
-        collisionBounds = new Rectangle(worldX, worldY, gp.tileSize, gp.tileSize);
+        collisionBounds = new Rectangle(worldX + 10, worldY, gp.tileSize - 20, gp.tileSize);
     }
 
     public void setDefaultValues() {
@@ -261,7 +261,7 @@ public class Player extends Entity {
             } else if (keyH.leftPressed) {
                 direction = "Left";
                 if (!checkCollision("left")) {
-                    worldX -= speed;
+                    worldX = Math.max(0, worldX - speed);
                 }
             } else {
                 if (!jumping && !falling) {
@@ -428,10 +428,10 @@ public class Player extends Entity {
                 
                 gp.blockBumps.add(new BlockBump(gp, col, playerRow));
                 
-                if (gp.luckyBlocksHit == 2) {
+                if (gp.tileM.isPowerUpBlock(col, playerRow) && !isBig) {
                     gp.spawnMushroom(col * gp.tileSize, playerRow * gp.tileSize);
                     gp.soundManager.playSound(Main.SoundManager.ITEM_APPEAR);
-                } else if (gp.luckyBlocksHit == 3) {
+                } else if (gp.tileM.isPowerUpBlock(col, playerRow)) {
                     gp.spawnFireFlower(col * gp.tileSize, playerRow * gp.tileSize);
                     gp.soundManager.playSound(Main.SoundManager.ITEM_APPEAR);
                 } else {
@@ -439,7 +439,6 @@ public class Player extends Entity {
                     gp.coinAnimations.add(new CoinAnimation(gp, col * gp.tileSize, playerRow * gp.tileSize));
                     gp.soundManager.playSound(Main.SoundManager.COIN);
                 }
-                gp.luckyBlocksHit++;
                 return;
             }
             
@@ -647,13 +646,13 @@ public class Player extends Entity {
     }
     
     /**
-     * Muerte instantánea sin respetar power-ups (usado al caer al vacío)
+     * Muerte instantánea sin respetar power-ups (caída al vacío o tiempo agotado)
      */
     public void dieInstantly() {
         if (isDead) {
             return;
         }
-        System.out.println("Mario ha muerto (caída al vacío)");
+        System.out.println("Mario ha muerto");
         isFire = false;
         isBig = false;
         isCrouching = false;
@@ -711,6 +710,45 @@ public class Player extends Entity {
         }
     }
     
+    /**
+     * Compara solo la posición horizontal, así no se puede saltar por encima
+     */
+    public boolean hasReached(int x) {
+        return worldX + gp.tileSize - 10 > x;
+    }
+
+    /**
+     * Prepara a Mario para deslizarse por el mástil, sin importar la altura a la que llegó
+     */
+    public void grabFlag(int poleX, int poleTop) {
+        isCrouching = false;
+        jumping = false;
+        falling = false;
+        velocityY = 0;
+        direction = "Right";
+        worldX = poleX - gp.tileSize / 2;
+        worldY = Math.max(worldY, poleTop);
+    }
+
+    /**
+     * Baja por el mástil; devuelve true al llegar al final
+     */
+    public boolean slideDownFlag(int bottomY) {
+        worldY = Math.min(bottomY, worldY + 4);
+        return worldY >= bottomY;
+    }
+
+    public void walkToCastle(int groundY) {
+        worldX += 3;
+        worldY = Math.min(groundY, worldY + 6);
+        direction = "Right";
+        spriteCounter++;
+        if (spriteCounter > 5) {
+            spriteNum = spriteNum % 3 + 1;
+            spriteCounter = 0;
+        }
+    }
+
     public boolean isDead() {
         return isDead;
     }

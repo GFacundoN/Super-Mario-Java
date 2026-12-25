@@ -14,7 +14,6 @@ public class FlagPole {
     private int flagHeight;
     private boolean flagTouched = false;
     private int flagY;
-    private int flagSpeed = 3;
     
     private final int poleWidth = 14;
     private final int poleHeight;
@@ -50,15 +49,11 @@ public class FlagPole {
     }
     
     public void update() {
-        int maxFlagY = 576 - (97 * 3) + 30;
-        if (flagTouched && flagY < maxFlagY) {
-            flagY += flagSpeed;
-        }
-        
-        if (useSprites) {
+        // Cada sprite muestra la bandera un poco más abajo; se detiene en el último
+        if (flagTouched && !isFlagAtBottom()) {
             flagAnimationCounter++;
             if (flagAnimationCounter >= 15) {
-                currentFlagFrame = (currentFlagFrame + 1) % 5;
+                currentFlagFrame++;
                 flagAnimationCounter = 0;
             }
         }
@@ -69,8 +64,7 @@ public class FlagPole {
     }
     
     public boolean isFlagAtBottom() {
-        int maxFlagY = 576 - (97 * 3) + 30;
-        return flagY >= maxFlagY;
+        return currentFlagFrame == flagSprites.length - 1;
     }
     
     public void draw(Graphics2D g2, int cameraX, int cameraY) {
@@ -89,7 +83,7 @@ public class FlagPole {
             g2.setColor(new Color(200, 200, 200));
             g2.fillRect(screenX, screenY, poleWidth, poleHeight);
             
-            int flagScreenY = flagY - cameraY;
+            int flagScreenY = flagY - cameraY + currentFlagFrame * 45;
             g2.setColor(Color.RED);
             g2.fillRect(screenX + poleWidth, flagScreenY, flagWidth, flagInitialHeight);
             
