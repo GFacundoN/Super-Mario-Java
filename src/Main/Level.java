@@ -17,13 +17,16 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Partida en el mundo 1-1. Trabaja en la resolución original (256x240) y avanza
- * un cuadro por llamada a update().
+ * Partida en el mundo 1-1. Trabaja en pixeles del original, con la vista
+ * ensanchada a 16:9, y avanza un cuadro por llamada a update().
  */
 public class Level {
 
-    public static final int WIDTH = 256;
+    public static final int WIDTH = 427;
     public static final int HEIGHT = 240;
+    private static final int ORIGINAL_WIDTH = 256;
+    /** Lo que se agrega a cada lado de la pantalla original. */
+    public static final int EXTRA = (WIDTH - ORIGINAL_WIDTH) / 2;
 
     /** Qué está pasando con Mario; los modos de cambio congelan todo lo demás. */
     public enum Mode {
@@ -33,14 +36,14 @@ public class Level {
 
     private static final int GROUND_Y = 0xb0;
     private static final int START_X = 40;
-    private static final int MAX_CAMERA = 195 * 16;
+    private static final int MAX_CAMERA = 211 * 16 - WIDTH;
     private static final int CHECKPOINT_CAMERA = 80 * 16;
     private static final int BONUS_PIPE_COL = 57;
     private static final int EXIT_PIPE_CAMERA = 160 * 16;
     private static final int HIDDEN_BLOCK_COL = 64;
     private static final int FLAG_COL = 198;
     private static final int CASTLE_COL = 202;
-    private static final int MAX_ENEMIES = 5;
+    private static final int MAX_ENEMIES = 8;
     private static final int INTERVAL = 21;
     private static final int DEATH_FRAMES = 190;
     private static final int CLEAR_MUSIC_FRAMES = 340;
@@ -97,7 +100,7 @@ public class Level {
 
     /** Empieza el nivel, desde el punto de control si Mario murió después de él. */
     public void start() {
-        int start = cameraX >= CHECKPOINT_CAMERA && !tiles.isUnderground() ? CHECKPOINT_CAMERA : 0;
+        int start = cameraX + EXTRA >= CHECKPOINT_CAMERA && !tiles.isUnderground() ? CHECKPOINT_CAMERA : 0;
         time = 400;
         timeCounter = 24;
         player.status = Player.SMALL;
@@ -119,12 +122,13 @@ public class Level {
         scrollLocked = false;
         flagPole = new FlagPole(FLAG_COL);
         castle = new Castle(this, CASTLE_COL);
+        spawnVisibleEnemies();
     }
 
     private void loadBonusRoom() {
         tiles = new TileManager("/res/map01_bonus.txt", true);
         clearObjects();
-        cameraX = 0;
+        cameraX = (tiles.getColumns() * TileManager.SIZE - WIDTH) / 2;
         scrollLocked = true;
         flagPole = null;
         castle = null;
@@ -181,6 +185,7 @@ public class Level {
             floating.update();
         }
         floatingScores.removeIf(FloatingScore::isFinished);
+        player.updateFrame();
         updateMusic();
     }
 
@@ -236,7 +241,7 @@ public class Level {
                 break;
             case PIPE_SIDE:
                 player.updateSidePipe();
-                if (modeFrames >= 0x34) {
+                if (modeFrames >= 0xa0) {
                     leaveBonusRoom();
                 }
                 break;
@@ -317,6 +322,23 @@ public class Level {
         }
     }
 
+    /** Al empezar, los que ya entran en la parte ensanchada esperan en su columna. */
+    private void spawnVisibleEnemies() {
+        while (nextSpawn < SPAWNS.length && SPAWNS[nextSpawn][0] * 16 < cameraX + WIDTH - 1) {
+            int[] spawn = SPAWNS[nextSpawn++];
+            if (spawn[0] * 16 >= cameraX + ORIGINAL_WIDTH - 1) {
+                addEnemies(spawn, spawn[0] * 16);
+            }
+        }
+    }
+
+    private void addEnemies(int[] spawn, int x) {
+        Enemy.Type type = spawn[3] == 1 ? Enemy.Type.KOOPA : Enemy.Type.GOOMBA;
+        for (int i = 0; i < Math.max(1, spawn[2]) && enemies.size() < MAX_ENEMIES; i++) {
+            enemies.add(new Enemy(this, type, x + i * 24, spawn[1]));
+        }
+    }
+
     /** Los enemigos aparecen cuando su columna queda a menos de 48 px de la pantalla. */
     private void spawnEnemies() {
         if (tiles.isUnderground()) {
@@ -330,13 +352,7 @@ public class Level {
                 if (x > (screenRight + 48 & ~15) || enemies.size() >= MAX_ENEMIES) {
                     return;
                 }
-                Enemy.Type type = spawn[3] == 1 ? Enemy.Type.KOOPA : Enemy.Type.GOOMBA;
-                if (spawn[2] == 0) {
-                    enemies.add(new Enemy(this, type, x, spawn[1]));
-                }
-                for (int i = 0; i < spawn[2] && enemies.size() < MAX_ENEMIES; i++) {
-                    enemies.add(new Enemy(this, type, screenRight + i * 24, spawn[1]));
-                }
+                addEnemies(spawn, spawn[2] == 0 ? x : screenRight);
             }
             nextSpawn++;
         }
@@ -565,12 +581,15 @@ public class Level {
     public void addScore(int index, Enemy enemy) {
         int i = Math.min(index, FloatingScore.LABELS.length - 1);
         floatingScores.add(new FloatingScore(i, enemy.getX() - cameraX, enemy.getY()));
-        kills++;
         if (i == FloatingScore.LABELS.length - 1) {
             addLife();
         } else {
             addPoints(Integer.parseInt(FloatingScore.LABELS[i]));
         }
+    }
+
+    public void countKill() {
+        kills++;
     }
 
     public void addPoints(int points) {
@@ -594,22 +613,18 @@ public class Level {
         }
     }
 
-    /** Mientras no esté alineado con el caño, la salida se demora. */
-    public void enterSidePipe(boolean entering) {
+    public void enterSidePipe() {
         if (mode == Mode.PLAYING) {
             player.behind = true;
             play(SoundManager.PIPE_POWER_DOWN);
             setMode(Mode.PIPE_SIDE);
-        } else if (entering) {
-            modeFrames = 0;
         }
     }
 
     private void leaveBonusRoom() {
         loadOverworld(EXIT_PIPE_CAMERA);
-        player.place(EXIT_PIPE_CAMERA + 56, GROUND_Y);
+        player.place(EXIT_PIPE_CAMERA + 56, 0xf0);
         player.behind = true;
-        play(SoundManager.PIPE_POWER_DOWN);
         setMode(Mode.PIPE_UP);
     }
 
@@ -629,7 +644,7 @@ public class Level {
 
     public int moveCamera(int pixels) {
         cameraX = Math.min(MAX_CAMERA, cameraX + pixels);
-        if (hidden1Up && cameraX + WIDTH > HIDDEN_BLOCK_COL * 16) {
+        if (hidden1Up && cameraX + EXTRA + ORIGINAL_WIDTH > HIDDEN_BLOCK_COL * 16) {
             hidden1Up = false;
         }
         return cameraX;

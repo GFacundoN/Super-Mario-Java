@@ -9,6 +9,9 @@ import java.awt.FontFormatException;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
+import java.awt.event.FocusAdapter;
+import java.awt.event.FocusEvent;
+import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
@@ -19,16 +22,12 @@ public class GamePanel extends JPanel implements Runnable {
 
     private enum Screen { MENU, LIVES, PLAYING, TIME_UP, GAME_OVER, VICTORY }
 
-    private static final int SCALE = 3;
     private static final int FPS = 60;
     private static final int MAX_NAME = 8;
     private static final int LIVES_FRAMES = 150;
     private static final int TIME_UP_FRAMES = 120;
     private static final int GAME_OVER_FRAMES = 300;
     private static final int VICTORY_FRAMES = 480;
-
-    public final int screenWidth = Level.WIDTH * SCALE;
-    public final int screenHeight = Level.HEIGHT * SCALE;
 
     public final KeyHandler keyH = new KeyHandler();
     public String playerName = "";
@@ -39,6 +38,7 @@ public class GamePanel extends JPanel implements Runnable {
     private final Font gameFont;
     private final BufferedImage canvas =
         new BufferedImage(Level.WIDTH, Level.HEIGHT, BufferedImage.TYPE_INT_RGB);
+    private BufferedImage enlarged;
 
     // La lógica corre en gameThread y el dibujo en el hilo de Swing: nunca a la vez
     private final Object stateLock = new Object();
@@ -50,10 +50,15 @@ public class GamePanel extends JPanel implements Runnable {
     private Level level;
 
     public GamePanel() {
-        setPreferredSize(new Dimension(screenWidth, screenHeight));
         setBackground(Color.BLACK);
         setDoubleBuffered(true);
         addKeyListener(keyH);
+        addFocusListener(new FocusAdapter() {
+            @Override
+            public void focusLost(FocusEvent e) {
+                keyH.releaseAll();
+            }
+        });
         setFocusable(true);
         gameFont = loadFont();
         menu = new Menu(this);
@@ -71,6 +76,14 @@ public class GamePanel extends JPanel implements Runnable {
         }
     }
 
+    /** Tamaño de ventana con pixeles parejos que entra en el espacio disponible. */
+    public Dimension sizeFor(int maxWidth, int maxHeight, double screenScale) {
+        int zoom = (int) Math.min(maxWidth * screenScale / Level.WIDTH, maxHeight * screenScale / Level.HEIGHT);
+        zoom = Math.max(1, zoom);
+        return new Dimension((int) Math.ceil(Level.WIDTH * zoom / screenScale),
+            (int) Math.ceil(Level.HEIGHT * zoom / screenScale));
+    }
+
     public void startGameThread() {
         gameThread = new Thread(this);
         gameThread.start();
@@ -78,26 +91,33 @@ public class GamePanel extends JPanel implements Runnable {
 
     @Override
     public void run() {
-        double drawInterval = 1000000000.0 / FPS;
-        double delta = 0;
-        long lastTime = System.nanoTime();
+        long interval = 1000000000L / FPS;
+        long next = System.nanoTime();
 
         while (gameThread != null) {
-            long currentTime = System.nanoTime();
-            // Tope para no acelerar el juego después de una demora
-            delta = Math.min(delta + (currentTime - lastTime) / drawInterval, 5);
-            lastTime = currentTime;
+            next += interval;
+            try {
+                waitUntil(next);
+            } catch (InterruptedException e) {
+                return;
+            }
+            // Después de una demora larga se sigue desde ahora, sin acelerar el juego
+            if (System.nanoTime() - next > 5 * interval) {
+                next = System.nanoTime();
+            }
+            update();
+            repaint();
+        }
+    }
 
-            if (delta >= 1) {
-                update();
-                repaint();
-                delta--;
+    /** Duerme casi todo el tiempo y afina el final, para que los cuadros salgan parejos. */
+    private static void waitUntil(long time) throws InterruptedException {
+        long left;
+        while ((left = time - System.nanoTime()) > 0) {
+            if (left > 2000000L) {
+                Thread.sleep(1); // Esperas más largas pierden precisión en Windows
             } else {
-                try {
-                    Thread.sleep(1);
-                } catch (InterruptedException e) {
-                    return;
-                }
+                Thread.yield();
             }
         }
     }
@@ -157,8 +177,7 @@ public class GamePanel extends JPanel implements Runnable {
         if (paused) {
             return;
         }
-        level.update(new Input(keyH.leftPressed, keyH.rightPressed, keyH.upArrowPressed, keyH.downPressed,
-            keyH.upPressed, keyH.shiftPressed || keyH.xPressed));
+        level.update(keyH.readInput());
         if (level.getMode() == Level.Mode.DEAD) {
             if (level.getTime() == 0) {
                 show(Screen.TIME_UP);
@@ -221,26 +240,52 @@ public class GamePanel extends JPanel implements Runnable {
     public void paintComponent(Graphics g) {
         super.paintComponent(g);
         synchronized (stateLock) {
-            Graphics2D g2 = (Graphics2D) g;
-            if (screen == Screen.MENU) {
-                if (menu.isChangingName()) {
-                    drawNameChange(g2);
-                } else {
-                    menu.drawMenu(g2);
-                }
-                return;
-            }
             Graphics2D small = canvas.createGraphics();
             small.setFont(gameFont);
             small.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_OFF);
             drawScreen(small);
             small.dispose();
-            g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-            g2.drawImage(canvas, 0, 0, screenWidth, screenHeight, null);
         }
+        drawCanvas((Graphics2D) g);
+    }
+
+    /** Agranda la imagen conservando el 16:9; lo que sobra queda negro. */
+    private void drawCanvas(Graphics2D g2) {
+        double screenScale = g2.getTransform().getScaleX();
+        double zoom = Math.min(getWidth() * screenScale / Level.WIDTH, getHeight() * screenScale / Level.HEIGHT);
+        int whole = (int) Math.round(zoom);
+        if (whole >= 1 && Math.abs(zoom - whole) < 0.01) {
+            zoom = whole;
+        }
+        int steps = Math.max(1, (int) Math.ceil(zoom));
+        double scale = zoom / screenScale;
+        double x = Math.max(0, Math.floor((getWidth() - Level.WIDTH * scale) / 2));
+        double y = Math.max(0, Math.floor((getHeight() - Level.HEIGHT * scale) / 2));
+        if (zoom == steps) {
+            g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+            g2.drawImage(canvas, new AffineTransform(scale, 0, 0, scale, x, y), null);
+            return;
+        }
+        // Primero a un múltiplo entero y recién después al tamaño justo: así no hay pixeles desparejos
+        if (enlarged == null || enlarged.getWidth() != Level.WIDTH * steps) {
+            enlarged = new BufferedImage(Level.WIDTH * steps, Level.HEIGHT * steps, BufferedImage.TYPE_INT_RGB);
+        }
+        Graphics2D big = enlarged.createGraphics();
+        big.drawImage(canvas, 0, 0, enlarged.getWidth(), enlarged.getHeight(), null);
+        big.dispose();
+        g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        g2.drawImage(enlarged, new AffineTransform(scale / steps, 0, 0, scale / steps, x, y), null);
     }
 
     private void drawScreen(Graphics2D g2) {
+        if (screen == Screen.MENU) {
+            if (menu.isChangingName()) {
+                drawNameChange(g2);
+            } else {
+                menu.drawMenu(g2);
+            }
+            return;
+        }
         if (screen == Screen.PLAYING) {
             level.draw(g2);
             drawHud(g2);
@@ -256,9 +301,9 @@ public class GamePanel extends JPanel implements Runnable {
         switch (screen) {
             case LIVES:
                 drawCentered(g2, "WORLD 1-1", 88);
-                g2.drawImage(Sprites.get("mario").getSubimage(0, 48, 16, 16), 96, 105, null);
-                g2.drawString("×", 120, 120);
-                g2.drawString(String.format("%2d", level.getLives()), 136, 120);
+                g2.drawImage(Sprites.get("mario").getSubimage(0, 48, 16, 16), Level.EXTRA + 96, 105, null);
+                g2.drawString("×", Level.EXTRA + 120, 120);
+                g2.drawString(String.format("%2d", level.getLives()), Level.EXTRA + 136, 120);
                 break;
             case TIME_UP:
                 drawCentered(g2, "TIME UP", 136);
@@ -278,30 +323,28 @@ public class GamePanel extends JPanel implements Runnable {
 
     private void drawHud(Graphics2D g2) {
         g2.setColor(new Color(0xfcfcfc));
-        g2.drawString(playerName, 24, 24);
-        g2.drawString(String.format("%06d", level.getScore()), 24, 32);
-        g2.drawImage(Sprites.get("moneda_hud" + TileManager.glow(level.getFrame())), 88, 24, null);
-        g2.drawString(String.format("×%02d", level.getCoins()), 96, 32);
-        g2.drawString("WORLD", 144, 24);
-        g2.drawString("1-1", 152, 32);
-        g2.drawString("TIME", 200, 24);
+        g2.drawString(playerName, 40, 24);
+        g2.drawString(String.format("%06d", level.getScore()), 40, 32);
+        g2.drawImage(Sprites.get("moneda_hud" + TileManager.glow(level.getFrame())), 144, 24, null);
+        g2.drawString(String.format("×%02d", level.getCoins()), 152, 32);
+        g2.drawString("WORLD", 248, 24);
+        g2.drawString("1-1", 256, 32);
+        g2.drawString("TIME", 355, 24);
         if (screen == Screen.PLAYING) {
-            g2.drawString(String.format("%03d", level.getTime()), 208, 32);
+            g2.drawString(String.format("%03d", level.getTime()), 363, 32);
         }
     }
 
-    private void drawCentered(Graphics2D g2, String text, int y) {
+    static void drawCentered(Graphics2D g2, String text, int y) {
         g2.setColor(new Color(0xfcfcfc));
         g2.drawString(text, (Level.WIDTH - g2.getFontMetrics().stringWidth(text)) / 2, y);
     }
 
     private void drawNameChange(Graphics2D g2) {
-        g2.setFont(gameFont.deriveFont(24f));
-        g2.setColor(Color.WHITE);
-        String prompt = "INGRESE SU NOMBRE:";
-        g2.drawString(prompt, (screenWidth - g2.getFontMetrics().stringWidth(prompt)) / 2, screenHeight / 2 - 50);
-        String name = playerName.isEmpty() ? "_" : playerName;
-        g2.drawString(name, (screenWidth - g2.getFontMetrics().stringWidth(name)) / 2, screenHeight / 2 + 20);
+        g2.setColor(Color.BLACK);
+        g2.fillRect(0, 0, Level.WIDTH, Level.HEIGHT);
+        drawCentered(g2, "INGRESE SU NOMBRE:", 104);
+        drawCentered(g2, playerName.isEmpty() ? "_" : playerName, 128);
     }
 
     Level getLevel() {

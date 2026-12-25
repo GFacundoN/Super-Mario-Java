@@ -152,7 +152,7 @@ El proyecto sigue una arquitectura orientada a objetos organizada en paquetes:
 
 ### Características Técnicas
 
-- **Game Loop**: Implementación a 60 FPS con delta time
+- **Game Loop**: Pasos fijos a 60 FPS
 - **Sistema de colisiones**: Basado en Rectangle bounds
 - **Física personalizada**: Gravedad, velocidad y aceleración
 - **Tile-based rendering**: Sistema de renderizado basado en tiles
@@ -163,7 +163,7 @@ El proyecto sigue una arquitectura orientada a objetos organizada en paquetes:
 ### Sistema de Física
 
 ```java
-Resolución original (256x240), en pixeles por cuadro:
+En pixeles del original (240 de alto, con la vista ensanchada a 16:9), por cuadro:
 - Velocidad al caminar: 1.5
 - Velocidad al correr: 2.5
 - Velocidad de salto: 4 (5 corriendo)
@@ -222,6 +222,7 @@ java -jar SuperMarioJava.jar
 | Disparar bola de fuego | X / Shift |
 | Entrar al caño de la sala | S / ↓ |
 | Pausa | ESC / P |
+| Pantalla completa | F11 |
 | Enter (menús) | Enter |
 
 ## 👥 Autores

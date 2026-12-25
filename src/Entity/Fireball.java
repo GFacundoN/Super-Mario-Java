@@ -72,8 +72,7 @@ public class Fireball {
     private void checkEnemies() {
         Rectangle bounds = new Rectangle(x, getY(), 9, 9);
         for (Enemy enemy : level.getEnemies()) {
-            boolean flatGoomba = enemy.type == Enemy.Type.GOOMBA && enemy.isStomped();
-            if (!enemy.isRemoved() && !enemy.isDefeated() && !flatGoomba && bounds.intersects(enemy.getBounds())) {
+            if (!enemy.isRemoved() && !enemy.isDefeated() && !enemy.isFlat() && bounds.intersects(enemy.getBounds())) {
                 enemy.defeatWithPoints();
                 explosion = 0;
                 return;

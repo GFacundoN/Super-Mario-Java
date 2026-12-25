@@ -80,6 +80,8 @@ public class Player {
     private int animationFrame;
     private int animationTimer;
     private int animationDelay = 7;
+    private int column = IDLE;
+    private int pressedDirection;
     private int throwTimer;
     private int fireballCount;
 
@@ -184,9 +186,7 @@ public class Player {
 
     // ------------------------------------------------------------ movimiento
 
-    public void update(Input input) {
-        int y = getY();
-        Input keys = y < 0 || y >= 0xd0 ? Input.NONE : input;
+    public void update(Input keys) {
         int direction = keys.direction();
         boolean down = keys.down;
         boolean up = keys.up;
@@ -201,6 +201,7 @@ public class Player {
             crouching = down;
         }
 
+        pressedDirection = direction;
         applyPhysics(keys, direction, up, down);
         if (state != CLIMBING) {
             climbTimer = 0x18;
@@ -358,17 +359,18 @@ public class Player {
 
     private void updateScroll(int direction) {
         int cameraX = level.getCameraX();
-        if (!level.isScrollLocked() && previousScreenX >= 0x50 && sideTimer == 0 && scroll > 0) {
-            int amount = scroll >= 2 && previousScreenX < 0x70 ? scroll - 1 : scroll;
+        if (!level.isScrollLocked() && previousScreenX >= Level.EXTRA + 0x50 && sideTimer == 0 && scroll > 0) {
+            int amount = scroll >= 2 && previousScreenX < Level.EXTRA + 0x70 ? scroll - 1 : scroll;
             cameraX = level.moveCamera(amount);
         }
-        if (getX() < cameraX) {
+        // Quieto contra el borde también pierde el impulso que llevaba
+        if (getX() <= cameraX) {
             setX(cameraX);
             if (direction != RIGHT) {
                 setSpeedX(0);
             }
-        } else if (getX() > cameraX + Level.WIDTH - 16) {
-            setX(cameraX + Level.WIDTH - 16);
+        } else if (getX() >= cameraX + Level.WIDTH - 16) {
+            setX(cameraX + Level.WIDTH - 17);
             if (direction != LEFT) {
                 setSpeedX(0);
             }
@@ -478,7 +480,7 @@ public class Player {
         } else if (tile == TileManager.COIN) {
             level.takeCoin(x, y);
         } else if (tile == TileManager.SIDE_PIPE_BOTTOM && state == GROUND && facing == RIGHT) {
-            level.enterSidePipe((getX() & 15) != 0);
+            level.enterSidePipe();
         } else {
             blockMovement(side);
         }
@@ -542,7 +544,7 @@ public class Player {
         }
 
         boolean big = !isSmall();
-        int column;
+        int column = this.column;
         if (mode == Level.Mode.DYING) {
             column = DEAD;
             big = false;
@@ -560,8 +562,6 @@ public class Player {
                 column = SWIM;
                 big = SHRINK_FRAMES[Math.min(step, 9)] == 0;
             }
-        } else {
-            column = chooseFrame();
         }
 
         BufferedImage sheet = Sprites.get("mario", Sprites.PALETTE_MARIO, currentPalette(mode, frame));
@@ -578,6 +578,11 @@ public class Player {
             return Sprites.cyclingPalette(starTimer >= 8 ? frame >> 1 : frame >> 3, base);
         }
         return base;
+    }
+
+    /** Avanza la animación una vez por cuadro, sin depender de cuántas veces se dibuje. */
+    public void updateFrame() {
+        column = chooseFrame();
     }
 
     private int chooseFrame() {
@@ -598,7 +603,7 @@ public class Player {
             animationFrame = 0;
             return JUMP;
         }
-        if (absSpeed == 0) {
+        if (getSpeedX() == 0 && pressedDirection == 0) {
             animationFrame = 0;
             return IDLE;
         }

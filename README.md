@@ -154,7 +154,7 @@ The project follows an object-oriented architecture organized in packages:
 
 ### Technical Features
 
-- **Game Loop**: 60 FPS implementation with delta time
+- **Game Loop**: Fixed 60 FPS steps
 - **Collision system**: Rectangle bounds based
 - **Custom physics**: Gravity, velocity, and acceleration
 - **Tile-based rendering**: Tile-based rendering system
@@ -165,7 +165,7 @@ The project follows an object-oriented architecture organized in packages:
 ### Physics System
 
 ```java
-Original resolution (256x240), in pixels per frame:
+In pixels of the original (240 high, view widened to 16:9), per frame:
 - Walking speed: 1.5
 - Running speed: 2.5
 - Jump velocity: 4 (5 when running)
@@ -224,6 +224,7 @@ java -jar SuperMarioJava.jar
 | Shoot fireball | X / Shift |
 | Enter the bonus pipe | S / ↓ |
 | Pause | ESC / P |
+| Full screen | F11 |
 | Enter (menus) | Enter |
 
 ## 👥 Authors

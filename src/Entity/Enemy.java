@@ -68,6 +68,11 @@ public class Enemy {
         return state == State.STOMPED || state == State.UPSIDE_DOWN;
     }
 
+    /** Goomba ya pisado, aunque todavía esté cayendo. */
+    public boolean isFlat() {
+        return type == Type.GOOMBA && (isStomped() || state == State.STUNNED);
+    }
+
     /** Caparazón en movimiento. */
     public boolean isSliding() {
         return state == State.SLIDING || state == State.SLIDING_FALLING;
@@ -179,6 +184,9 @@ public class Enemy {
             state = State.FALLING;
         } else if (state == State.SLIDING) {
             state = State.SLIDING_FALLING;
+        } else if (isStomped()) {
+            // Pisado en el aire: termina de caer antes de quedarse quieto
+            state = State.STUNNED;
         }
     }
 
@@ -245,6 +253,7 @@ public class Enemy {
     private void defeat() {
         launch();
         state = State.DEFEATED;
+        level.countKill();
         level.play(SoundManager.KICK_KILL);
     }
 
@@ -269,6 +278,9 @@ public class Enemy {
         level.addScore(player.stompChain + player.stompTimer, this);
         player.stompTimer++;
         timer = 0x10;
+        if (type == Type.GOOMBA) {
+            level.countKill();
+        }
         player.bounce();
     }
 
@@ -370,7 +382,7 @@ public class Enemy {
         int frame = level.getFrame();
         boolean step = !level.isFrozen() && (frame & 8) != 0;
         if (type == Type.GOOMBA) {
-            if (state == State.STOMPED) {
+            if (isFlat()) {
                 Sprites.draw(g2, Sprites.get("goomba_aplastado"), x, y + 16, false, false);
             } else {
                 Sprites.draw(g2, Sprites.get(step ? "goomba2" : "goomba1"), x, y + 8, false, isDefeated());
