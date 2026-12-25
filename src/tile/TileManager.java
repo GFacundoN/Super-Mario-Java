@@ -145,9 +145,24 @@ public class TileManager {
     public void draw(Graphics2D g2, int cameraX, int width, int frame) {
         int first = Math.max(0, cameraX / SIZE - 1);
         int last = Math.min(getColumns() - 1, (cameraX + width) / SIZE);
+        if (underground) {
+            drawSideWalls(g2, cameraX, width, frame);
+        }
         for (int row = 0; row < map.length; row++) {
             for (int col = first; col <= last; col++) {
                 drawTile(g2, map[row][col], col * SIZE - cameraX, TOP + row * SIZE, frame);
+            }
+        }
+    }
+
+    /** La sala mide lo que la pantalla original: los costados del 16:9 se completan con pared y piso. */
+    private void drawSideWalls(Graphics2D g2, int cameraX, int width, int frame) {
+        for (int row = 0; row < map.length; row++) {
+            char tile = map[row][0];
+            for (int col = Math.floorDiv(cameraX, SIZE); col * SIZE < cameraX + width; col++) {
+                if (col < 0 || col >= getColumns()) {
+                    drawTile(g2, tile, col * SIZE - cameraX, TOP + row * SIZE, frame);
+                }
             }
         }
     }

@@ -39,6 +39,8 @@ public class Enemy {
     private int shellChain;
     private boolean touchingPlayer;
     private boolean removed;
+    private boolean asleep;
+    private int wakeX;
     private final Set<Enemy> touching = new HashSet<>();
 
     public Enemy(Level level, Type type, int x, int y) {
@@ -92,11 +94,32 @@ public class Enemy {
             : new Rectangle(getX() + 2, getY() + 9, 13, 13);
     }
 
+    /** Queda quieto en su lugar hasta que la pantalla original llegue a esa posición. */
+    public void sleepUntil(int x) {
+        asleep = true;
+        wakeX = x;
+    }
+
+    public void wake() {
+        asleep = false;
+    }
+
+    public boolean isAsleep() {
+        return asleep;
+    }
+
+    public int getWakeX() {
+        return wakeX;
+    }
+
     public void tickInterval() {
         timer = Math.max(0, timer - 1);
     }
 
     public void update() {
+        if (asleep) {
+            return;
+        }
         if (state != State.DEFEATED) {
             checkBlocks();
         }
@@ -251,6 +274,7 @@ public class Enemy {
 
     /** Muerte por caparazón, bola de fuego, estrella o bloque. */
     private void defeat() {
+        asleep = false;
         launch();
         state = State.DEFEATED;
         level.countKill();

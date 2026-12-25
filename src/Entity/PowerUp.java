@@ -14,6 +14,8 @@ public class PowerUp {
     public enum Type { MUSHROOM, FIRE_FLOWER, STAR, ONE_UP }
 
     private static final int RISE_STEPS = 17;
+    /** Los primeros pasos quedan ocultos mientras el bloque rebota. */
+    private static final int HIDDEN_STEPS = 5;
 
     private final Level level;
     public final Type type;
@@ -22,6 +24,7 @@ public class PowerUp {
     private int speedX = 0x10;
     private int speedY;
     private int risen;
+    private final int blockTop;
     private boolean falling;
     private boolean removed;
 
@@ -30,6 +33,7 @@ public class PowerUp {
         this.type = type;
         this.posX = blockX << 4;
         this.posY = (blockY - 8) << 8;
+        this.blockTop = blockY;
     }
 
     public int getX() {
@@ -58,7 +62,7 @@ public class PowerUp {
                 posY -= 1 << 8;
                 risen++;
             }
-            if (risen < 5) {
+            if (risen < HIDDEN_STEPS) {
                 return;
             }
         } else if (!level.isFrozen()) {
@@ -146,6 +150,18 @@ public class PowerUp {
     }
 
     public void draw(Graphics2D g2, int cameraX) {
+        if (!isRising()) {
+            drawSprite(g2, cameraX);
+        } else if (risen >= HIDDEN_STEPS) {
+            // Mientras sale sólo se ve lo que asoma por encima del bloque
+            Graphics2D above = (Graphics2D) g2.create();
+            above.clipRect(0, 0, Level.WIDTH, blockTop);
+            drawSprite(above, cameraX);
+            above.dispose();
+        }
+    }
+
+    private void drawSprite(Graphics2D g2, int cameraX) {
         int[] base = Sprites.PALETTE_GREEN;
         int[] cycle = Sprites.cyclingPalette(level.getFrame() >> 1, Sprites.PALETTE_MARIO);
         int x = getX() - cameraX;

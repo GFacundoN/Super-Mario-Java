@@ -88,7 +88,7 @@ public class Player {
     /** Se dibuja detrás de los bloques (dentro de un caño o del castillo). */
     public boolean behind;
     private int scroll;
-    private int previousScreenX;
+    private int previousX;
 
     public Player(Level level) {
         this.level = level;
@@ -138,7 +138,7 @@ public class Player {
         fallGravity = 0x28;
         gravity = 0x28;
         behind = false;
-        previousScreenX = 0;
+        previousX = 0;
         animationFrame = 0;
     }
 
@@ -236,7 +236,7 @@ public class Player {
         }
         updateScroll(direction);
         checkBlocks(down);
-        previousScreenX = getX() - level.getCameraX();
+        previousX = getX();
         previousJump = keys.jump;
     }
 
@@ -358,11 +358,10 @@ public class Player {
     }
 
     private void updateScroll(int direction) {
-        int cameraX = level.getCameraX();
-        if (!level.isScrollLocked() && previousScreenX >= Level.EXTRA + 0x50 && sideTimer == 0 && scroll > 0) {
-            int amount = scroll >= 2 && previousScreenX < Level.EXTRA + 0x70 ? scroll - 1 : scroll;
-            cameraX = level.moveCamera(amount);
+        if (!level.isScrollLocked() && sideTimer == 0 && scroll > 0) {
+            level.scroll(scroll, previousX);
         }
+        int cameraX = level.getCameraX();
         // Quieto contra el borde también pierde el impulso que llevaba
         if (getX() <= cameraX) {
             setX(cameraX);

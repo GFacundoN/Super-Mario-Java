@@ -29,9 +29,14 @@ public class KeyHandler implements KeyListener {
         boolean both = leftPressed && rightPressed;
         Input input = new Input(leftPressed && (!both || lastWasLeft), rightPressed && (!both || !lastWasLeft),
             upArrowPressed, downPressed, upPressed || jumpTapped, shiftPressed || xPressed || runTapped);
+        clearTaps();
+        return input;
+    }
+
+    /** Olvida los toques hechos fuera de la partida. */
+    public synchronized void clearTaps() {
         jumpTapped = false;
         runTapped = false;
-        return input;
     }
 
     /** Suelta todo: al perder el foco la ventana no recibe más avisos del teclado. */

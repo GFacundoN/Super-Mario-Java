@@ -172,6 +172,7 @@ public class GamePanel extends JPanel implements Runnable {
                 musicManager.pauseMusic();
             } else {
                 musicManager.resumeMusic();
+                keyH.clearTaps();
             }
         }
         if (paused) {
@@ -203,6 +204,7 @@ public class GamePanel extends JPanel implements Runnable {
         screen = next;
         screenFrames = 0;
         keyH.pausePressed = false;
+        keyH.clearTaps();
     }
 
     private void showMenu() {

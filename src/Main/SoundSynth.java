@@ -13,6 +13,10 @@ final class SoundSynth {
 
     /** Notas como {frecuencia en Hz, duración en ms}; frecuencia 0 es silencio. */
     private static byte[] melody(double volume, double decay, int[][] notes) {
+        return melody(volume, decay, notes, false);
+    }
+
+    private static byte[] melody(double volume, double decay, int[][] notes, boolean triangle) {
         int total = 0;
         for (int[] note : notes) {
             total += RATE * note[1] / 1000;
@@ -24,7 +28,8 @@ final class SoundSynth {
             for (int i = 0; i < length; i++) {
                 double phase = (double) i * note[0] / RATE % 1;
                 double envelope = Math.exp(-decay * i / length) * Math.min(1, (length - i) / 60.0);
-                double value = note[0] == 0 ? 0 : (phase < 0.5 ? 1 : -1) * envelope * volume;
+                double wave = triangle ? 1 - 4 * Math.abs(phase - 0.5) : phase < 0.5 ? 1 : -1;
+                double value = note[0] == 0 ? 0 : wave * envelope * volume;
                 position = write(data, position, value);
             }
         }
@@ -78,14 +83,14 @@ final class SoundSynth {
         return melody(0.16, 1.5, notes);
     }
 
-    /** Línea de bajo propia para la sala subterránea. */
+    /** Línea de bajo propia, con onda triangular, para la sala subterránea. */
     static byte[] undergroundTheme() {
-        int[] line = {110, 0, 131, 110, 0, 165, 147, 0, 98, 0, 123, 98, 0, 147, 131, 0};
+        int[] line = {110, 0, 165, 0, 156, 0, 0, 0, 98, 0, 147, 0, 139, 0, 0, 0};
         int[][] notes = new int[line.length + 1][];
         for (int i = 0; i < line.length; i++) {
-            notes[i] = new int[] {line[i], 170};
+            notes[i] = new int[] {line[i], 130};
         }
-        notes[line.length] = new int[] {0, 340};
-        return melody(0.25, 2, notes);
+        notes[line.length] = new int[] {0, 520};
+        return melody(0.5, 1, notes, true);
     }
 }
