@@ -44,7 +44,6 @@ public class Level {
     private static final int HIDDEN_BLOCK_COL = 64;
     private static final int FLAG_COL = 198;
     private static final int CASTLE_COL = 202;
-    private static final int MAX_ENEMIES = 5;
     private static final int INTERVAL = 21;
     private static final int DEATH_FRAMES = 190;
     private static final int CLEAR_MUSIC_FRAMES = 340;
@@ -329,40 +328,20 @@ public class Level {
         }
     }
 
-    /** Agrega, dormidos, los enemigos que están por entrar en la vista ensanchada. */
+    /** Los enemigos aparecen caminando justo antes de entrar en la vista. */
     private void spawnEnemies() {
         if (tiles.isUnderground()) {
             return;
         }
-        int viewRight = Math.max(cameraX + WIDTH, originalCamera + ORIGINAL_WIDTH) - 1;
+        int viewRight = cameraX + WIDTH - 1;
         while (nextSpawn < SPAWNS.length && SPAWNS[nextSpawn][0] * 16 <= (viewRight + 48 & ~15)) {
             int[] spawn = SPAWNS[nextSpawn++];
             int x = spawn[0] * 16;
-            // Los grupos aparecen en el borde derecho de la pantalla original
+            // Los grupos aparecen 48 px antes de su columna, como en el original
             int first = spawn[2] == 0 ? x : Math.max(x - 48, originalCamera + ORIGINAL_WIDTH - 1);
             Enemy.Type type = spawn[3] == 1 ? Enemy.Type.KOOPA : Enemy.Type.GOOMBA;
             for (int i = 0; i < Math.max(1, spawn[2]); i++) {
-                Enemy enemy = new Enemy(this, type, first + i * 24, spawn[1]);
-                enemy.sleepUntil(x);
-                enemies.add(enemy);
-            }
-        }
-        wakeEnemies();
-    }
-
-    /** Empiezan a caminar en el mismo momento que en la pantalla original de 256 px. */
-    private void wakeEnemies() {
-        int awake = 0;
-        for (Enemy enemy : enemies) {
-            if (!enemy.isAsleep()) {
-                awake++;
-            }
-        }
-        int limit = originalCamera + ORIGINAL_WIDTH - 1 + 48 & ~15;
-        for (Enemy enemy : enemies) {
-            if (enemy.isAsleep() && enemy.getWakeX() <= limit && awake < MAX_ENEMIES) {
-                enemy.wake();
-                awake++;
+                enemies.add(new Enemy(this, type, first + i * 24, spawn[1]));
             }
         }
     }
