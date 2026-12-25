@@ -9,6 +9,7 @@ public class MusicManager {
     private boolean musicEnabled = true;
     private FloatControl volumeControl;
     private String currentMusicPath;
+    private boolean looping;
     
     public static final String GROUND_THEME = "/res/sounds/01.-Ground-Theme.wav";
     
@@ -39,6 +40,7 @@ public class MusicManager {
                 volumeControl.setValue(-10.0f);
             }
             
+            looping = loop;
             if (loop) {
                 currentMusic.loop(Clip.LOOP_CONTINUOUSLY);
             } else {
@@ -72,7 +74,11 @@ public class MusicManager {
     
     public void resumeMusic() {
         if (currentMusic != null && !currentMusic.isRunning()) {
-            currentMusic.start();
+            if (looping) {
+                currentMusic.loop(Clip.LOOP_CONTINUOUSLY);
+            } else {
+                currentMusic.start();
+            }
         }
     }
     

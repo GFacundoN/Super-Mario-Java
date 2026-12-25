@@ -137,19 +137,14 @@ public class SoundManager {
                     synchronized (clip) {
                         if (clip.isRunning()) {
                             clip.stop();
+                            clip.setFramePosition(0);
                         }
-                        clip.flush();
-                        clip.close();
-                        clip.setFramePosition(0);
                     }
                 } catch (Exception e) {
                     // Ignorar errores al detener
                 }
             }
         }
-        // Recargar los sonidos
-        soundClips.clear();
-        loadSounds();
     }
 
     /**
