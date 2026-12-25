@@ -55,7 +55,9 @@ public class Menu {
 
     public void drawMenu(Graphics2D g2) {
         // Dibujar el fondo del menú
-        g2.drawImage(backgroundImage, 0, 0, gp.screenWidth, gp.screenHeight, null);
+        // El fondo es 4:3: se ajusta al alto y se recortan los costados
+        int backgroundWidth = gp.screenHeight * 4 / 3;
+        g2.drawImage(backgroundImage, (gp.screenWidth - backgroundWidth) / 2, 0, backgroundWidth, gp.screenHeight, null);
 
         g2.setFont(gameFont);
         g2.setColor(java.awt.Color.white);
@@ -97,7 +99,6 @@ public class Menu {
                 gp.playerName = "MARIO";
             }
             gp.startNewGame();
-            gp.isInMenu = false;
         } else if (selectedOption == 1) {
             gp.keyH.lastKeyPressed = '\0'; // Descartar la tecla usada para navegar
             isChangingName = true; // Cambiar a modo de cambio de nombre
@@ -112,21 +113,5 @@ public class Menu {
 
     public void setChangingName(boolean changingName) {
         isChangingName = changingName;
-    }
-
-    public int getSelectedOption() {
-        return selectedOption;
-    }
-
-    public void setSelectedOption(int selectedOption) {
-        this.selectedOption = selectedOption;
-    }
-
-    public boolean isInMenu() {
-        return gp.isInMenu;
-    }
-
-    public void setInMenu(boolean inMenu) {
-        gp.isInMenu = inMenu;
     }
 }

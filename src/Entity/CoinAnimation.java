@@ -1,68 +1,47 @@
 package Entity;
 
-import Main.GamePanel;
-import java.awt.Graphics2D;
-import java.awt.image.BufferedImage;
-import javax.imageio.ImageIO;
+import Main.Level;
+import Main.Sprites;
 
+import java.awt.Graphics2D;
+
+/** Moneda que salta de un bloque y se convierte en el cartel de 200 puntos. */
 public class CoinAnimation {
-    private GamePanel gp;
-    public double worldX, worldY;
-    private double velocityY;
-    private double gravity;
-    private int lifeTimer;
-    private final int maxLife = 40;
-    public boolean isActive;
-    private BufferedImage coinSprite;
-    
-    public CoinAnimation(GamePanel gp, int x, int y) {
-        this.gp = gp;
-        this.worldX = x;
-        this.worldY = y;
-        this.velocityY = -6;
-        this.gravity = 0.3;
-        this.lifeTimer = 0;
-        this.isActive = true;
-        
-        try {
-            coinSprite = ImageIO.read(getClass().getResourceAsStream("/res/coin.png"));
-        } catch (Exception e) {
-            System.err.println("⚠️ No se pudo cargar sprite de moneda para animación");
+
+    private final int x;
+    private int posY;
+    private int speedY = -5 << 8;
+    private int scoreFrames;
+
+    public CoinAnimation(int blockX, int blockY) {
+        this.x = blockX + 5;
+        this.posY = (blockY - 16) << 8;
+    }
+
+    public void update(int frame) {
+        if (scoreFrames > 0) {
+            scoreFrames++;
+            if ((frame & 1) == 0) {
+                posY -= 1 << 8;
+            }
+            return;
+        }
+        posY += speedY;
+        speedY = Level.applyGravity(speedY, 0x50, 6);
+        if (speedY >> 8 >= 5) {
+            scoreFrames = 1;
         }
     }
-    
-    public void update() {
-        velocityY += gravity;
-        worldY += velocityY;
-        
-        lifeTimer++;
-        
-        if (lifeTimer >= maxLife) {
-            isActive = false;
-        }
+
+    public boolean isFinished() {
+        return scoreFrames >= 0x2f;
     }
-    
-    public void draw(Graphics2D g2, int cameraX, int cameraY) {
-        if (coinSprite != null && isActive) {
-            int coinSize = gp.tileSize / 2;
-            
-            int drawX = (int) worldX - cameraX + (gp.tileSize - coinSize) / 2;
-            int drawY = (int) worldY - cameraY + (gp.tileSize - coinSize) / 2;
-            
-            float alpha = 1.0f;
-            if (lifeTimer > maxLife - 10) {
-                alpha = (maxLife - lifeTimer) / 10.0f;
-            }
-            
-            if (alpha < 1.0f) {
-                g2.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, alpha));
-            }
-            
-            g2.drawImage(coinSprite, drawX, drawY, coinSize, coinSize, null);
-            
-            if (alpha < 1.0f) {
-                g2.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, 1.0f));
-            }
+
+    public void draw(Graphics2D g2, int cameraX, int frame) {
+        if (scoreFrames > 0) {
+            FloatingScore.drawText(g2, "200", x - cameraX, posY >> 8);
+        } else {
+            g2.drawImage(Sprites.get("moneda_salto" + ((frame >> 1 & 3) + 1)), x - cameraX, posY >> 8, null);
         }
     }
 }

@@ -7,9 +7,17 @@ public class KeyHandler implements KeyListener {
     
     public volatile boolean upPressed, downPressed, leftPressed, rightPressed, shiftPressed, enterPressed, xPressed;
     public volatile boolean pausePressed = false;
+    public volatile boolean upArrowPressed;
     private boolean pauseHeld = false; // Evita alternar la pausa al mantener la tecla
     public volatile char lastKeyPressed = '\0'; // Última tecla presionada
     
+    /** Olvida las teclas que el menú podría tomar como nuevas. */
+    public void clearPresses() {
+        upPressed = false;
+        downPressed = false;
+        enterPressed = false;
+    }
+
     @Override
     public void keyTyped(KeyEvent e) {
     }
@@ -21,6 +29,9 @@ public class KeyHandler implements KeyListener {
         // WASD y flechas para movimiento
         if (code == KeyEvent.VK_W || code == KeyEvent.VK_UP || code == KeyEvent.VK_SPACE) {
             upPressed = true;
+        }
+        if (code == KeyEvent.VK_W || code == KeyEvent.VK_UP) {
+            upArrowPressed = true;
         }
         if (code == KeyEvent.VK_S || code == KeyEvent.VK_DOWN) {
             downPressed = true;
@@ -61,6 +72,9 @@ public class KeyHandler implements KeyListener {
         // WASD y flechas para movimiento
         if (code == KeyEvent.VK_W || code == KeyEvent.VK_UP || code == KeyEvent.VK_SPACE) {
             upPressed = false;
+        }
+        if (code == KeyEvent.VK_W || code == KeyEvent.VK_UP) {
+            upArrowPressed = false;
         }
         if (code == KeyEvent.VK_S || code == KeyEvent.VK_DOWN) {
             downPressed = false;

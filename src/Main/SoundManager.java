@@ -25,6 +25,11 @@ public class SoundManager {
     public static final String PIPE_POWER_DOWN = "pipepowerdown";
     public static final String HURRY_UP = "hurryup";
     public static final String STAGE_CLEAR = "stageclear";
+    public static final String STOMP = "stomp";
+    public static final String ONE_UP = "oneup";
+    public static final String FLAGPOLE = "flagpole";
+    public static final String TICK = "tick";
+    public static final String FIREWORK = "firework";
 
     public SoundManager() {
         loadSounds();
@@ -48,6 +53,22 @@ public class SoundManager {
         loadSound(PIPE_POWER_DOWN, "/res/sounds/pipepowerdown.wav");
         loadSound(HURRY_UP, "/res/sounds/hurryup.wav");
         loadSound(STAGE_CLEAR, "/res/sounds/smb_stage_clear.wav");
+        loadSound(STOMP, "/res/sounds/kickkill.wav");
+        loadSynth(ONE_UP, SoundSynth.oneUp());
+        loadSynth(FLAGPOLE, SoundSynth.flagpole());
+        loadSynth(TICK, SoundSynth.tick());
+        loadSynth(FIREWORK, SoundSynth.firework());
+    }
+
+    /** Carga un sonido generado por el programa */
+    private void loadSynth(String name, byte[] data) {
+        try {
+            Clip clip = AudioSystem.getClip();
+            clip.open(SoundSynth.FORMAT, data, 0, data.length);
+            soundClips.put(name, clip);
+        } catch (LineUnavailableException | IllegalArgumentException e) {
+            System.err.println("⚠️ Error al cargar sonido " + name + ": " + e.getMessage());
+        }
     }
 
     /**

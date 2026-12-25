@@ -1,49 +1,37 @@
 package Entity;
 
-import java.awt.Color;
+import Main.Level;
+import Main.Sprites;
+
 import java.awt.Graphics2D;
-import Main.GamePanel;
 
+/** Uno de los cuatro pedazos de un ladrillo roto. */
 public class BrickParticle {
-    GamePanel gp;
-    public double worldX, worldY;
-    private double velocityX, velocityY;
-    private final double gravity = 0.5;
-    private int lifetime = 60; // 1 segundo a 60 FPS
-    private int size = 8; // Tamaño de la partícula
-    private Color color;
-    public boolean isActive = true;
 
-    public BrickParticle(GamePanel gp, int startX, int startY, double velX, double velY, Color color) {
-        this.gp = gp;
-        this.worldX = startX;
-        this.worldY = startY;
-        this.velocityX = velX;
-        this.velocityY = velY;
-        this.color = color;
+    private int x;
+    private int posY;
+    private final int speedX;
+    private int speedY;
+
+    public BrickParticle(int x, int y, int speedX, int speedY) {
+        this.x = x;
+        this.posY = y << 8;
+        this.speedX = speedX;
+        this.speedY = speedY << 8;
     }
 
     public void update() {
-        if (!isActive) return;
-
-        // Aplicar velocidad
-        worldX += velocityX;
-        worldY += velocityY;
-
-        // Aplicar gravedad
-        velocityY += gravity;
-
-        // Reducir lifetime
-        lifetime--;
-        if (lifetime <= 0) {
-            isActive = false;
-        }
+        x += speedX;
+        posY += speedY;
+        speedY = Level.applyGravity(speedY, 0x50, 8);
     }
 
-    public void draw(Graphics2D g2, int cameraX, int cameraY) {
-        if (!isActive) return;
+    public boolean isFinished() {
+        return posY >> 8 >= Level.HEIGHT;
+    }
 
-        g2.setColor(color);
-        g2.fillRect((int)worldX - cameraX, (int)worldY - cameraY, size, size);
+    public void draw(Graphics2D g2, int cameraX, int frame) {
+        int turn = frame >> 2 & 3;
+        Sprites.draw(g2, Sprites.get("pedazo"), x - cameraX, posY >> 8, turn >= 2, turn == 1 || turn == 2);
     }
 }
