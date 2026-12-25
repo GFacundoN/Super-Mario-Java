@@ -118,7 +118,6 @@ The project follows an object-oriented architecture organized in packages:
 - **`KeyHandler.java`**: Keyboard input management
 - **`SoundManager.java`**: Sound effects system
 - **`MusicManager.java`**: Background music system
-- **`SpriteManager.java`**: Sprite and graphic resource manager
 
 #### 📦 `Entity` Package
 - **`Player.java`**: Player logic, physics, animations
@@ -184,13 +183,16 @@ The project follows an object-oriented architecture organized in packages:
 
 ```bash
 # Navigate to project directory
-cd Super-Mario-Java/src
+cd Super-Mario-Java
 
 # Compile
-javac Main/Main.java
+javac -encoding UTF-8 -sourcepath src -d build/classes src/Main/Main.java
 
-# Run
-java Main.Main
+# Run (Windows)
+java -cp "build/classes;src" Main.Main
+
+# Run (Linux / macOS)
+java -cp "build/classes:src" Main.Main
 ```
 
 ### Run from JAR (if available)

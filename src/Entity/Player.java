@@ -7,7 +7,6 @@ import java.io.IOException;
 import javax.imageio.ImageIO;
 import Main.GamePanel;
 import Main.KeyHandler;
-import Main.SpriteManager;
 
 public class Player extends Entity {
     GamePanel gp;

@@ -1,0 +1,17 @@
+# Compilados
+/build/
+/classes/
+out/
+/dist/
+/target/
+*.class
+*.jar
+
+# IDE
+workspace.xml
+.vscode/
+.settings/
+
+# Sistema
+.DS_Store
+Thumbs.db

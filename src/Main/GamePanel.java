@@ -41,7 +41,6 @@ public class GamePanel extends JPanel implements Runnable {
 
     public TileManager tileM;
     public KeyHandler keyH = new KeyHandler();
-    public SpriteManager spriteManager;
     public SoundManager soundManager;
     public MusicManager musicManager;
     Thread gameThread;
@@ -101,7 +100,6 @@ public class GamePanel extends JPanel implements Runnable {
         this.addKeyListener(keyH);
         this.setFocusable(true);
 
-        spriteManager = new SpriteManager();
         soundManager = new SoundManager();
         musicManager = new MusicManager();
         

@@ -116,7 +116,6 @@ El proyecto sigue una arquitectura orientada a objetos organizada en paquetes:
 - **`KeyHandler.java`**: Gestión de entrada del teclado
 - **`SoundManager.java`**: Sistema de efectos de sonido
 - **`MusicManager.java`**: Sistema de música de fondo
-- **`SpriteManager.java`**: Gestor de sprites y recursos gráficos
 
 #### 📦 Paquete `Entity`
 - **`Player.java`**: Lógica del jugador, física, animaciones
@@ -182,13 +181,16 @@ El proyecto sigue una arquitectura orientada a objetos organizada en paquetes:
 
 ```bash
 # Navegar al directorio del proyecto
-cd Super-Mario-Java/src
+cd Super-Mario-Java
 
 # Compilar
-javac Main/Main.java
+javac -encoding UTF-8 -sourcepath src -d build/classes src/Main/Main.java
 
-# Ejecutar
-java Main.Main
+# Ejecutar (Windows)
+java -cp "build/classes;src" Main.Main
+
+# Ejecutar (Linux / macOS)
+java -cp "build/classes:src" Main.Main
 ```
 
 ### Ejecutar desde JAR (si está disponible)
