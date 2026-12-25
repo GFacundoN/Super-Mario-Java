@@ -45,6 +45,8 @@ public class Level {
     private static final int FLAG_COL = 198;
     private static final int CASTLE_COL = 202;
     private static final int INTERVAL = 21;
+    /** Lo que sigue sonando el conteo después del último punto. */
+    private static final int TICK_TAIL = 6;
     private static final int DEATH_FRAMES = 190;
     private static final int CLEAR_MUSIC_FRAMES = 340;
     private static final int HURRY_JINGLE_FRAMES = 170;
@@ -83,6 +85,7 @@ public class Level {
     private boolean brickCoinStarted;
     private boolean hidden1Up = true;
     private int clearFrames;
+    private int tickFrames;
     private int hurryFrames;
 
     private int score;
@@ -265,6 +268,9 @@ public class Level {
     }
 
     private void updateEnding() {
+        if (tickFrames > 0 && --tickFrames == 0) {
+            sounds.stopSound(SoundManager.TICK);
+        }
         switch (mode) {
             case FLAG_SLIDE:
                 player.update(player.getY() < 0x9e ? Input.HOLD_DOWN : Input.NONE);
@@ -292,8 +298,11 @@ public class Level {
                 } else {
                     time--;
                     addPoints(50);
-                    if ((frame & 7) == 4) {
+                    if ((frame & 7) == 4 && tickFrames == 0) {
                         play(SoundManager.TICK);
+                        tickFrames = TICK_TAIL;
+                    } else if (tickFrames > 0) {
+                        tickFrames = TICK_TAIL;
                     }
                 }
                 break;

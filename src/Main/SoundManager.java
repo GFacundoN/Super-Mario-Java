@@ -141,9 +141,11 @@ public class SoundManager {
      */
     public void stopSound(String soundName) {
         Clip clip = soundClips.get(soundName);
-        if (clip != null && clip.isRunning()) {
-            clip.stop();
-            clip.setFramePosition(0);
+        if (clip != null) {
+            synchronized (clip) {
+                clip.stop();
+                clip.setFramePosition(0);
+            }
         }
     }
 

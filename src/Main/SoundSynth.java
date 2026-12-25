@@ -7,6 +7,8 @@ final class SoundSynth {
 
     static final AudioFormat FORMAT = new AudioFormat(22050, 16, 1, true, false);
     private static final int RATE = 22050;
+    private static final int OVERSAMPLING = 8;
+    private static final double PULSE_LEVEL = 0.3;
 
     private SoundSynth() {
     }
@@ -47,16 +49,47 @@ final class SoundSynth {
         return melody(0.25, 1, new int[][] {{660, 120}, {784, 120}, {1319, 120}, {1047, 120}, {1175, 120}, {1568, 160}});
     }
 
+    /** Conteo del tiempo: un tono fijo que vuelve a empezar en cuatro de cada ocho cuadros. */
     static byte[] tick() {
-        return melody(0.18, 2, new int[][] {{1760, 40}, {0, 20}});
+        return pulse(410, 113, 8, false, true);
     }
 
+    /** Bandera: arranca grave y sube un dieciseisavo cada dos cuadros. */
     static byte[] flagpole() {
-        int[][] notes = new int[24][];
-        for (int i = 0; i < notes.length; i++) {
-            notes[i] = new int[] {1400 - i * 45, 42};
+        return pulse(64, 508, 9, true, false);
+    }
+
+    /**
+     * Canal de onda cuadrada de la consola, con los mismos valores que usa el original.
+     *
+     * @param period  divisor de frecuencia: el tono es 111860,8 / (period + 1) Hz
+     * @param volume  de 0 a 15
+     * @param rising  acorta el divisor cada dos cuadros
+     * @param restart reinicia la onda en los primeros cuatro de cada ocho cuadros
+     */
+    private static byte[] pulse(int frames, int period, int volume, boolean rising, boolean restart) {
+        int perFrame = RATE / 60;
+        byte[] data = new byte[frames * perFrame * 2];
+        double phase = 0;
+        int position = 0;
+        for (int frame = 0; frame < frames; frame++) {
+            if (rising && frame > 0 && frame % 2 == 0) {
+                period -= (period >> 4) + 1;
+            }
+            if (restart && frame % 8 < 4) {
+                phase = 0;
+            }
+            double step = 111860.8 / (period + 1) / RATE / OVERSAMPLING;
+            for (int i = 0; i < perFrame; i++) {
+                int high = 0;
+                for (int k = 0; k < OVERSAMPLING; k++) {
+                    phase = (phase + step) % 1;
+                    high += phase >= 0.125 && phase < 0.625 ? 1 : -1;
+                }
+                position = write(data, position, PULSE_LEVEL * volume / 15 * high / OVERSAMPLING);
+            }
         }
-        return melody(0.2, 0, notes);
+        return data;
     }
 
     static byte[] firework() {
