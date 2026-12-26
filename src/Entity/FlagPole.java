@@ -1,124 +1,50 @@
 package Entity;
 
-import Main.GamePanel;
-import java.awt.Graphics2D;
-import java.awt.Rectangle;
-import java.awt.Color;
-import java.awt.image.BufferedImage;
-import javax.imageio.ImageIO;
-import java.io.IOException;
+import Main.Sprites;
 
+import java.awt.Graphics2D;
+
+/** Bandera de la meta: baja junto con Mario y muestra el puntaje según la altura. */
 public class FlagPole {
-    private GamePanel gp;
-    private int worldX, worldY;
-    private int flagHeight;
-    private boolean flagTouched = false;
-    private int flagY;
-    
-    private final int poleWidth = 14;
-    private final int poleHeight;
-    private final int flagWidth = 14;
-    private final int flagInitialHeight = 97;
-    
-    private BufferedImage[] flagSprites = new BufferedImage[5];
-    private int currentFlagFrame = 0;
-    private int flagAnimationCounter = 0;
-    private boolean useSprites = false;
-    
-    public Rectangle collisionBounds;
-    
-    public FlagPole(GamePanel gp, int worldX, int worldY) {
-        this.gp = gp;
-        this.worldX = worldX;
-        this.worldY = worldY;
-        this.poleHeight = 97 * 4;
-        this.flagY = worldY + 20;
-        this.collisionBounds = new Rectangle(worldX, worldY, 14, poleHeight);
-        loadSprites();
+
+    private static final int[] HEIGHTS = {0x18, 0x22, 0x50, 0x68, 0x90};
+    private static final int[] SCORES = {5000, 2000, 800, 400, 100};
+
+    private final int x;
+    private int posY = 0x30 << 8;
+    private int scoreY = 0xb0 << 8;
+    private int score;
+
+    public FlagPole(int col) {
+        this.x = col * 16;
     }
-    
-    private void loadSprites() {
-        try {
-            for (int i = 0; i < 5; i++) {
-                flagSprites[i] = ImageIO.read(getClass().getResourceAsStream("/res/flag" + (i + 1) + ".png"));
-            }
-            useSprites = true;
-        } catch (IOException | NullPointerException e) {
-            useSprites = false;
+
+    public void touch(int playerY) {
+        int i = HEIGHTS.length - 1;
+        while (i > 0 && playerY < HEIGHTS[i]) {
+            i--;
         }
+        score = SCORES[i];
     }
-    
-    public void update() {
-        // Cada sprite muestra la bandera un poco más abajo; se detiene en el último
-        if (flagTouched && !isFlagAtBottom()) {
-            flagAnimationCounter++;
-            if (flagAnimationCounter >= 15) {
-                currentFlagFrame++;
-                flagAnimationCounter = 0;
-            }
+
+    /** Baja un paso; devuelve true cuando terminó. */
+    public boolean slide(int playerY) {
+        if (posY >> 8 >= 0xaa || playerY >= 0xa2) {
+            return true;
         }
+        posY += 0x1ff;
+        scoreY -= 0x1ff;
+        return false;
     }
-    
-    public void touchFlag() {
-        flagTouched = true;
+
+    public int getScore() {
+        return score;
     }
-    
-    public boolean isFlagAtBottom() {
-        return currentFlagFrame == flagSprites.length - 1;
-    }
-    
-    public void draw(Graphics2D g2, int cameraX, int cameraY) {
-        int screenX = worldX - cameraX;
-        int screenY = worldY - cameraY;
-        
-        if (useSprites && flagSprites[0] != null) {
-            int flagScreenY = flagY - cameraY;
-            BufferedImage currentFlag = flagSprites[currentFlagFrame];
-            
-            int scaledWidth = 14 * 3;
-            int scaledHeight = 97 * 3;
-            
-            g2.drawImage(currentFlag, screenX - 10, flagScreenY, scaledWidth, scaledHeight, null);
-        } else {
-            g2.setColor(new Color(200, 200, 200));
-            g2.fillRect(screenX, screenY, poleWidth, poleHeight);
-            
-            int flagScreenY = flagY - cameraY + currentFlagFrame * 45;
-            g2.setColor(Color.RED);
-            g2.fillRect(screenX + poleWidth, flagScreenY, flagWidth, flagInitialHeight);
-            
-            g2.setColor(Color.WHITE);
-            for (int i = 0; i < 3; i++) {
-                for (int j = 0; j < 3; j++) {
-                    if ((i + j) % 2 == 0) {
-                        g2.fillRect(
-                            screenX + poleWidth + (i * flagWidth / 3), 
-                            flagScreenY + (j * flagInitialHeight / 3),
-                            flagWidth / 3,
-                            flagInitialHeight / 3
-                        );
-                    }
-                }
-            }
+
+    public void draw(Graphics2D g2, int cameraX) {
+        g2.drawImage(Sprites.get("bandera"), x - 8 - cameraX, (posY >> 8) + 1, null);
+        if (score > 0) {
+            FloatingScore.drawText(g2, String.valueOf(score), x + 12 - cameraX, scoreY >> 8);
         }
-    }
-    
-    public int getWorldX() {
-        return worldX;
-    }
-    
-    public int getWorldY() {
-        return worldY;
-    }
-    
-    public boolean isTouched() {
-        return flagTouched;
-    }
-    
-    public void reset() {
-        flagTouched = false;
-        flagY = worldY + 20;
-        currentFlagFrame = 0;
-        flagAnimationCounter = 0;
     }
 }

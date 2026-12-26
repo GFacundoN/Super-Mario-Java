@@ -1,224 +1,401 @@
 package Entity;
 
+import Main.Level;
+import Main.SoundManager;
+import Main.Sprites;
+import tile.TileManager;
+
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
-import java.io.IOException;
-import javax.imageio.ImageIO;
-import Main.GamePanel;
+import java.util.HashSet;
+import java.util.Set;
 
-public class Enemy extends Entity {
-    GamePanel gp;
-    public Rectangle collisionBounds;
-    private int moveSpeed = 2;
-    private BufferedImage goombaDer, goombaIzq, goombaMuerto;
-    public boolean isAlive = true;
-    private int animationCounter = 0;
-    private int animationSpeed = 15; // Cambia la imagen cada 15 frames
-    public int deathTimer = 0; // Temporizador para mostrar el sprite de muerte
-    private final int deathDisplayDuration = 15; // 0.25 segundos a 60 FPS (casi imperceptible)
+/**
+ * Goomba o Koopa Troopa verde. El origen es el de una figura de 24 px de alto;
+ * el Goomba ocupa los 16 de abajo.
+ */
+public class Enemy {
 
-    // Posición inicial
-    private int initialX, initialY;
+    public enum Type { GOOMBA, KOOPA }
 
-    // Gravedad
-    private final double gravity = 0.5; // Fuerza de la gravedad
-    private double fallSpeed = 0; // Velocidad de caída actual
-    private final double maxFallSpeed = 10; // Velocidad máxima de caída (límite)
+    /** Estados propios del enemigo, como en el original. */
+    private enum State { WALKING, FALLING, STUNNED, UPSIDE_DOWN, STOMPED, SLIDING, SLIDING_FALLING, DEFEATED }
 
-    public Enemy(GamePanel gp, int startX, int startY) {
-        this.gp = gp;
-        this.worldX = startX;
-        this.worldY = startY;
-        this.initialX = startX;
-        this.initialY = startY;
-        this.direction = "Right";  // Comienza moviéndose a la derecha
-        collisionBounds = new Rectangle(worldX, worldY, gp.tileSize, gp.tileSize);
-        getEnemyImage();
+    private static final int WALK_SPEED = 8;
+    private static final int SHELL_SPEED = 0x30;
+    private static final int GRAVITY = 0x3d;
+
+    private final Level level;
+    public final Type type;
+
+    private int posX;
+    private int posY;
+    private int speedX = -WALK_SPEED;
+    private int speedY;
+    private boolean movingRight;
+    private State state = State.WALKING;
+    private int timer;
+    private int shellChain;
+    private boolean touchingPlayer;
+    private boolean removed;
+    private final Set<Enemy> touching = new HashSet<>();
+
+    public Enemy(Level level, Type type, int x, int y) {
+        this.level = level;
+        this.type = type;
+        this.posX = x << 4;
+        this.posY = y << 8;
     }
 
-    public void getEnemyImage() {
-        try {
-            goombaDer = ImageIO.read(getClass().getResourceAsStream("/res/goomba_der.png"));
-            goombaIzq = ImageIO.read(getClass().getResourceAsStream("/res/goomba_izq.png"));
-            goombaMuerto = ImageIO.read(getClass().getResourceAsStream("/res/goomba_muerto.png"));
-            System.out.println("✅ Sprites de Goomba cargados correctamente");
-        } catch (IOException e) {
-            System.err.println("⚠️ Error al cargar sprites de Goomba");
-            e.printStackTrace();
-        }
+    public int getX() {
+        return posX >> 4;
+    }
+
+    public int getY() {
+        return posY >> 8;
+    }
+
+    public boolean isRemoved() {
+        return removed;
+    }
+
+    public boolean isDefeated() {
+        return state == State.DEFEATED;
+    }
+
+    public boolean isStomped() {
+        return state == State.STOMPED || state == State.UPSIDE_DOWN;
+    }
+
+    /** Goomba ya pisado, aunque todavía esté cayendo. */
+    public boolean isFlat() {
+        return type == Type.GOOMBA && (isStomped() || state == State.STUNNED);
+    }
+
+    /** Caparazón en movimiento. */
+    public boolean isSliding() {
+        return state == State.SLIDING || state == State.SLIDING_FALLING;
+    }
+
+    public boolean isMovingRight() {
+        return movingRight;
+    }
+
+    public void remove() {
+        removed = true;
+    }
+
+    public Rectangle getBounds() {
+        return type == Type.GOOMBA
+            ? new Rectangle(getX() + 3, getY() + 14, 11, 7)
+            : new Rectangle(getX() + 2, getY() + 9, 13, 13);
+    }
+
+    public void tickInterval() {
+        timer = Math.max(0, timer - 1);
     }
 
     public void update() {
-        if (!isAlive) {
-            if (deathTimer > 0) {
-                deathTimer--;  // Disminuir el temporizador de muerte
-            }
-            return;  // No actualizar si está muerto
+        if (state != State.DEFEATED) {
+            checkBlocks();
         }
-
-        updateCollisionBounds();
-
-        // Aplicar gravedad
-        applyGravity();
-
-        // Alternar la animación del goomba
-        animationCounter++;
-        if (animationCounter >= animationSpeed) {
-            animationCounter = 0; // Reiniciar el contador de animación
-        }
-
-        // Movimiento del enemigo
-        if (direction.equals("Right")) {
-            // Verificar colisión con bloques y bordes
-            if (!checkTileCollision("right") && !isEdgeAhead("right")) {
-                worldX += moveSpeed;
-            } else {
-                direction = "Left";
-            }
-        } else if (direction.equals("Left")) {
-            // Verificar colisión con bloques y bordes
-            if (!checkTileCollision("left") && !isEdgeAhead("left")) {
-                worldX -= moveSpeed;
-            } else {
-                direction = "Right";
-            }
-        }
-    }
-
-    // Método para verificar si hay un borde adelante (para evitar caer al vacío)
-    private boolean isEdgeAhead(String dir) {
-        int checkX = worldX;
-        if (dir.equals("right")) {
-            checkX += gp.tileSize; // Verificar un tile adelante
-        } else if (dir.equals("left")) {
-            checkX -= gp.tileSize;
-        }
-        
-        // Verificar si hay suelo debajo de la posición futura
-        int checkY = worldY + gp.tileSize + 5; // Un poco más abajo
-        return !checkTileCollisionAtPosition(checkX, checkY);
-    }
-    
-    // Método para aplicar gravedad
-    private void applyGravity() {
-        // Si no está sobre el suelo, aumenta la velocidad de caída
-        if (!isOnGround()) {
-            fallSpeed += gravity;
-            if (fallSpeed > maxFallSpeed) {
-                fallSpeed = maxFallSpeed;
-            }
-            
-            // Verificar colisión antes de mover
-            int futureY = (int)(worldY + fallSpeed);
-            if (!checkTileCollisionAtPosition(worldX, futureY + gp.tileSize)) {
-                worldY += fallSpeed;  // Mover hacia abajo solo si no hay colisión
-            } else {
-                // Ajustar posición al suelo
-                int tileRow = (futureY + gp.tileSize) / gp.tileSize;
-                worldY = (tileRow * gp.tileSize) - gp.tileSize;
-                fallSpeed = 0;
-            }
+        if ((level.getFrame() & 1) == 1) {
+            checkOtherEnemies();
         } else {
-            fallSpeed = 0;  // Si está en el suelo, detener la caída
+            checkPlayer();
+        }
+        if (!level.isFrozen() && !removed) {
+            move();
+        }
+        int cameraX = level.getCameraX();
+        if (getX() < cameraX - 72 || getX() > cameraX + Level.WIDTH + 72 || getY() >= 256) {
+            removed = true;
         }
     }
 
-    // Método para verificar si el Goomba está sobre un bloque con colisión
-    private boolean isOnGround() {
-        // Revisar si hay colisión en el bloque justo debajo del Goomba
-        int futureY = (int) (worldY + fallSpeed + gp.tileSize); // Revisar la siguiente posición en Y, un tile más abajo
-        return checkTileCollisionAtPosition((int) worldX, futureY); // Si hay colisión, está en el suelo
+    // ------------------------------------------------------------ movimiento
+
+    private void move() {
+        switch (state) {
+            case WALKING:
+            case SLIDING:
+                posX += speedX;
+                break;
+            case FALLING:
+            case STUNNED:
+            case DEFEATED:
+                fall();
+                posX += speedX;
+                break;
+            case SLIDING_FALLING:
+                fall();
+                posX += speedX > 0 ? speedX - 0x18 : speedX + 0x18;
+                break;
+            default:
+                waitOnGround();
+                break;
+        }
     }
 
-    // Método para verificar colisiones en una posición específica
-    private boolean checkTileCollisionAtPosition(int x, int y) {
-        Rectangle futureBounds = new Rectangle(x, y, gp.tileSize, gp.tileSize);
+    private void fall() {
+        posY += speedY;
+        speedY = Level.applyGravity(speedY, GRAVITY, 3);
+    }
 
-        // Obtener las coordenadas del tile
-        int enemyCol = x / gp.tileSize;
-        int enemyRow = y / gp.tileSize;
+    /** Goomba aplastado que desaparece o caparazón que vuelve a caminar. */
+    private void waitOnGround() {
+        if (timer == 0) {
+            state = State.WALKING;
+            movingRight = (level.getFrame() & 1) == 0;
+            speedX = movingRight ? WALK_SPEED : -WALK_SPEED;
+        } else if (timer <= 0x0e && type == Type.GOOMBA) {
+            removed = true;
+        }
+    }
 
-        for (int col = Math.max(0, enemyCol - 1); col <= Math.min(gp.tileM.mapTileNum.length - 1, enemyCol + 1); col++) {
-            for (int row = Math.max(0, enemyRow - 1); row <= Math.min(gp.tileM.mapTileNum[0].length - 1, enemyRow + 1); row++) {
-                int tileNum = gp.tileM.mapTileNum[col][row];
-                if (gp.tileM.tile[tileNum].collision) {
-                    Rectangle tileBounds = new Rectangle(col * gp.tileSize, row * gp.tileSize, gp.tileSize, gp.tileSize);
-                    if (futureBounds.intersects(tileBounds)) {
-                        return true;  // Colisión detectada
-                    }
+    private void checkBlocks() {
+        int y = getY();
+        if (y < 6 || y >= 194) {
+            return;
+        }
+        TileManager tiles = level.getTiles();
+        int footX = getX() + 8;
+        int footY = y + 24;
+        char below = tiles.atPixel(footX, footY);
+        if (below == TileManager.BUMPING) {
+            tiles.set(footX >> 4, footY >> 4, TileManager.EMPTY);
+            bumpFromBelow();
+            return;
+        }
+        int offset = (y & 15) - 8;
+        if (TileManager.isSolid(below) && offset >= 0 && offset < 5) {
+            land();
+        } else {
+            startFalling();
+        }
+        if (state != State.STOMPED && state != State.UPSIDE_DOWN) {
+            checkSides(tiles);
+        }
+    }
+
+    private void startFalling() {
+        if (state == State.WALKING) {
+            state = State.FALLING;
+        } else if (state == State.SLIDING) {
+            state = State.SLIDING_FALLING;
+        } else if (isStomped()) {
+            // Pisado en el aire: termina de caer antes de quedarse quieto
+            state = State.STUNNED;
+        }
+    }
+
+    private void land() {
+        switch (state) {
+            case FALLING:
+                snapToGround();
+                state = State.WALKING;
+                if (type == Type.KOOPA && movingRight == getX() - level.getPlayer().getX() >= 0) {
+                    turnAround();
                 }
+                break;
+            case SLIDING_FALLING:
+                snapToGround();
+                state = State.SLIDING;
+                break;
+            case STUNNED:
+                snapToGround();
+                state = State.UPSIDE_DOWN;
+                timer = 0x10;
+                break;
+            default:
+                break;
+        }
+    }
+
+    private void snapToGround() {
+        posY = ((getY() & ~15) | 8) << 8;
+        speedY = 0;
+    }
+
+    private void checkSides(TileManager tiles) {
+        if (getY() < 0x20) {
+            return;
+        }
+        char side = tiles.atPixel(getX() + (movingRight ? 16 : 0), getY() + 20);
+        if (TileManager.isSolid(side)) {
+            if (isSliding()) {
+                level.play(SoundManager.BUMP);
+            }
+            turnAround();
+        }
+    }
+
+    public void turnAround() {
+        speedX = -speedX;
+        movingRight = !movingRight;
+    }
+
+    // -------------------------------------------------------------- golpes
+
+    /** Golpe desde el bloque de abajo: el Goomba muere y el Koopa queda dado vuelta. */
+    private void bumpFromBelow() {
+        if (type == Type.GOOMBA) {
+            defeat();
+        } else {
+            launch();
+            state = State.STUNNED;
+        }
+        level.addScore(1, this);
+    }
+
+    /** Muerte por caparazón, bola de fuego, estrella o bloque. */
+    private void defeat() {
+        launch();
+        state = State.DEFEATED;
+        level.countKill();
+        level.play(SoundManager.KICK_KILL);
+    }
+
+    public void defeatWithPoints() {
+        defeat();
+        level.addScore(type == Type.GOOMBA ? 1 : 2, this);
+    }
+
+    private void launch() {
+        posY -= 2 << 8;
+        speedY = -3 << 8;
+        movingRight = getX() >= level.getPlayer().getX();
+        speedX = movingRight ? 0x10 : -0x10;
+    }
+
+    private void stomp() {
+        Player player = level.getPlayer();
+        level.play(SoundManager.STOMP);
+        state = State.STOMPED;
+        shellChain = 0;
+        player.stompChain++;
+        level.addScore(player.stompChain + player.stompTimer, this);
+        player.stompTimer++;
+        timer = 0x10;
+        if (type == Type.GOOMBA) {
+            level.countKill();
+        }
+        player.bounce();
+    }
+
+    private void kick() {
+        Player player = level.getPlayer();
+        level.play(SoundManager.KICK_KILL);
+        int points = 3 + player.stompChain;
+        if (timer < 3) {
+            // Más puntos cuanto más cerca está de despertarse
+            points = new int[] {10, 6, 4}[timer];
+        }
+        state = State.SLIDING;
+        movingRight = getX() >= player.getX();
+        speedX = movingRight ? SHELL_SPEED : -SHELL_SPEED;
+        level.addScore(points, this);
+    }
+
+    private void checkPlayer() {
+        Player player = level.getPlayer();
+        if (level.getMode() != Level.Mode.PLAYING || state == State.DEFEATED || !isFullyVisible()
+                || player.getY() < 0 || player.getY() >= 0xe0) {
+            return;
+        }
+        if (!getBounds().intersects(player.getBounds())) {
+            touchingPlayer = false;
+            return;
+        }
+        if (player.isStarred()) {
+            defeatWithPoints();
+            return;
+        }
+        if (touchingPlayer) {
+            return;
+        }
+        touchingPlayer = true;
+
+        if (state == State.STUNNED || isStomped()) {
+            if (type == Type.KOOPA) {
+                kick();
+            }
+            return;
+        }
+        if (player.getSpeedY() > 0 || player.stompTimer > 0) {
+            stomp();
+        } else if (player.injuryTimer == 0) {
+            boolean playerOnRight = player.getX() >= getX();
+            if (playerOnRight != movingRight) {
+                turnAround();
+            }
+            level.hurtPlayer();
+        }
+    }
+
+    private boolean isFullyVisible() {
+        int screenX = getX() - level.getCameraX();
+        return screenX >= 0 && screenX <= Level.WIDTH - 16;
+    }
+
+    private void checkOtherEnemies() {
+        if (!isFullyVisible() || state == State.DEFEATED) {
+            return;
+        }
+        for (Enemy other : level.getEnemies()) {
+            if (other == this) {
+                break;
+            }
+            if (other.removed || other.state == State.DEFEATED || !other.isFullyVisible()) {
+                continue;
+            }
+            if (!getBounds().intersects(other.getBounds())) {
+                touching.remove(other);
+            } else if (isSliding() || other.isSliding()) {
+                hitByShell(other);
+            } else if (touching.add(other)) {
+                turnAround();
+                other.turnAround();
             }
         }
-        return false;  // No colisión, por lo tanto, está en el aire
     }
 
-    public boolean checkTileCollision(String direction) {
-        int futureX = (int) worldX;
-        int futureY = (int) worldY;
-
-        if (direction.equals("right")) {
-            futureX += moveSpeed;
-        } else if (direction.equals("left")) {
-            futureX -= moveSpeed;
+    private void hitByShell(Enemy other) {
+        if (isSliding() && other.isSliding()) {
+            other.defeatWithPoints();
+            defeatWithPoints();
+            return;
         }
+        Enemy shell = isSliding() ? this : other;
+        Enemy victim = isSliding() ? other : this;
+        victim.defeat();
+        level.addScore(shell.shellChain + 4, victim);
+        shell.shellChain++;
+    }
 
-        Rectangle futureBounds = new Rectangle(futureX, futureY, gp.tileSize, gp.tileSize);
+    // --------------------------------------------------------------- dibujo
 
-        // Verificar colisiones con los bloques del mapa
-        int enemyCol = futureX / gp.tileSize;
-        int enemyRow = futureY / gp.tileSize;
-
-        for (int col = Math.max(0, enemyCol - 1); col <= Math.min(gp.tileM.mapTileNum.length - 1, enemyCol + 1); col++) {
-            for (int row = Math.max(0, enemyRow - 1); row <= Math.min(gp.tileM.mapTileNum[0].length - 1, enemyRow + 1); row++) {
-                int tileNum = gp.tileM.mapTileNum[col][row];
-                if (gp.tileM.tile[tileNum].collision) {
-                    Rectangle tileBounds = new Rectangle(col * gp.tileSize, row * gp.tileSize, gp.tileSize, gp.tileSize);
-                    if (futureBounds.intersects(tileBounds)) {
-                        return true;  // Colisión detectada con un bloque
-                    }
-                }
+    public void draw(Graphics2D g2, int cameraX) {
+        int x = getX() - cameraX;
+        int y = getY() + 1;
+        int frame = level.getFrame();
+        boolean step = !level.isFrozen() && (frame & 8) != 0;
+        if (type == Type.GOOMBA) {
+            if (isFlat()) {
+                Sprites.draw(g2, Sprites.get("goomba_aplastado"), x, y + 16, false, false);
+            } else {
+                Sprites.draw(g2, Sprites.get(step ? "goomba2" : "goomba1"), x, y + 8, false, isDefeated());
             }
+            return;
         }
-        return false;
-    }
-
-    public void updateCollisionBounds() {
-        collisionBounds.x = (int) worldX;
-        collisionBounds.y = (int) worldY;
-    }
-
-    public void draw(Graphics2D g2, int cameraX, int cameraY) {
-        BufferedImage image;
-        
-        if (!isAlive) {
-            // Mostrar sprite de Goomba muerto si el timer aún está activo
-            if (deathTimer > 0) {
-                image = goombaMuerto;
-                // Dibujar el Goomba muy aplastado: 1/4 de alto (casi una línea)
-                int deadHeight = gp.tileSize / 4; // Muy bajo (aplastado)
-                int deadY = (int) worldY - cameraY + (gp.tileSize - deadHeight); // Ajustar para que esté en el suelo
-                g2.drawImage(image, (int) worldX - cameraX, deadY, gp.tileSize, deadHeight, null);
-            }
-            return;  // No dibujar animación si está muerto
+        if (state == State.WALKING || state == State.FALLING) {
+            Sprites.draw(g2, Sprites.get(step ? "koopa2" : "koopa1"), x, y, movingRight, false);
+            return;
         }
-
-        // Alternar entre sprites para animación
-        image = (animationCounter < animationSpeed / 2) ? goombaDer : goombaIzq;
-
-        g2.drawImage(image, (int) worldX - cameraX, (int) worldY - cameraY, gp.tileSize, gp.tileSize, null);
-    }
-
-    public void die() {
-        isAlive = false;
-        deathTimer = deathDisplayDuration; // Temporizador de muerte
-    }
-
-    public void reset() {
-        this.worldX = initialX;
-        this.worldY = initialY;
-        this.isAlive = true;
-        this.deathTimer = 0;
-        this.direction = "Right";
+        boolean wakingUp = isStomped() && timer < 5 && (frame & 8) != 0;
+        BufferedImage shell = Sprites.get(wakingUp ? "caparazon_patas" : "caparazon");
+        boolean upsideDown = isDefeated() || state == State.STUNNED || state == State.UPSIDE_DOWN;
+        Sprites.draw(g2, shell, x, y + 8, false, upsideDown);
     }
 }

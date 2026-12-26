@@ -39,15 +39,18 @@ The objective is to control Mario through a level full of obstacles and enemies 
 
 ### 👾 Enemies and Obstacles
 
-- **Goombas**: Classic enemies that patrol the level
+- **Goombas and Koopa Troopa**: 16 Goombas and a green Koopa, placed as in the original 1-1
+- **Shells**: Kick them to defeat other enemies in a chain; they wake up after a while
 - **Collision detection**: Precise hitbox system
 - **Enemy death**: With animation and sound effect
-- **Score system**: Defeated enemy counter
+- **Score system**: Points grow when chaining enemies, up to an extra life
 
 ### 🎁 Power-Ups
 
 - **Super Mushroom**: Makes Mario grow
 - **Fire Flower**: Grants the ability to throw fireballs
+- **Star**: Temporary invincibility
+- **1-UP Mushroom**: Extra life, inside a hidden block
 - **Spawning animations**: Power-ups emerge from blocks
 - **Independent physics**: Mushrooms move, flowers remain static
 
@@ -57,11 +60,13 @@ The objective is to control Mario through a level full of obstacles and enemies 
 - **Brick blocks** - Can be broken when Mario is big
 - **Bump animation**: Blocks jump when hit
 - **Destruction particles**: Visual effects when breaking bricks
-- **Pipes**: Decorative obstacles with collision
+- **Multi-coin brick**: Gives coins while its timer lasts
+- **Pipes**: One of them leads to the underground bonus room (stand on it and press down)
 
 ### 🎵 Audio
 
 - **Background music**: Classic Ground Theme
+- **Generated sounds**: Flagpole, time countdown, extra life, fireworks, star and underground tunes are synthesized; adding `star.wav` or `underground.wav` to `src/res/sounds` replaces those tunes
 - **Sound effects**:
   - Jump (small and big)
   - Coin collection
@@ -81,14 +86,15 @@ The objective is to control Mario through a level full of obstacles and enemies 
 - **Particles and visual effects**:
   - Brick fragments
   - Coin animation
-  - Fireballs with trail
+  - Floating scores and fireworks
 - **User interface** with custom retro font (Press Start 2P)
 
 ### 🎯 Game System
 
 - **Life system**: 3 lives with transition screen
-- **Timer**: 400 seconds to complete the level
-- **Coin counter**: Tracks collected coins
+- **Timer**: 400 units of 24 frames (about 160 seconds); music speeds up at 100
+- **Checkpoint**: Dying past the middle of the level restarts there
+- **Coin counter**: 100 coins give an extra life
 - **Temporary invulnerability**: After taking damage
 - **Game Over**: Final screen when losing all lives
 - **Victory**: Level completion animation with flag and castle
@@ -99,9 +105,9 @@ The objective is to control Mario through a level full of obstacles and enemies 
 
 ### 🗺️ Level Design
 
-- **Extensive world**: 204 × 15 tile map
-- **Horizontal scrolling**: Camera follows the player
-- **Decorative elements**: Clouds, sky, castle
+- **World 1-1**: 212-column map with the layout of the original, plus the bonus room
+- **Horizontal scrolling**: Camera only moves forward
+- **Decorative elements**: Clouds, hills, bushes, castle
 - **End flag**: Visual level objective
 - **Varied design**: Platforms, stairs, pipes
 
@@ -113,26 +119,31 @@ The project follows an object-oriented architecture organized in packages:
 
 #### 📦 `Main` Package
 - **`Main.java`**: Application entry point
-- **`GamePanel.java`**: Main game panel, handles game loop and rendering
+- **`GamePanel.java`**: Main game panel, handles game loop, screens and HUD
+- **`Level.java`**: Level state: camera, enemies, blocks, score and ending
+- **`Input.java`**: Buttons read on each frame
+- **`Sprites.java`**: Sprite loading and color palettes
 - **`Menu.java`**: Main menu system
 - **`KeyHandler.java`**: Keyboard input management
 - **`SoundManager.java`**: Sound effects system
 - **`MusicManager.java`**: Background music system
+- **`SoundSynth.java`**: Generated sounds and tunes
 
 #### 📦 `Entity` Package
 - **`Player.java`**: Player logic, physics, animations
 - **`Enemy.java`**: Enemy behavior
-- **`PowerUp.java`**: Power-ups (mushrooms and flowers)
+- **`PowerUp.java`**: Power-ups (mushrooms, flower and star)
 - **`Fireball.java`**: Fire Mario projectiles
 - **`BrickParticle.java`**: Broken brick particles
 - **`CoinAnimation.java`**: Coin animation
+- **`FloatingScore.java`**: Points that rise on screen
 - **`BlockBump.java`**: Hit block animation
 - **`FlagPole.java`**: End level flag
 - **`Castle.java`**: Goal castle
 
 #### 📦 `tile` Package
 - **`TileManager.java`**: Tile and map system
-- **`Tile.java`**: Individual tile class
+- **Maps**: `src/res/map01.txt` and `src/res/map01_bonus.txt`, one character per tile
 
 ### Technologies Used
 
@@ -144,7 +155,7 @@ The project follows an object-oriented architecture organized in packages:
 
 ### Technical Features
 
-- **Game Loop**: 60 FPS implementation with delta time
+- **Game Loop**: Fixed 60 FPS steps
 - **Collision system**: Rectangle bounds based
 - **Custom physics**: Gravity, velocity, and acceleration
 - **Tile-based rendering**: Tile-based rendering system
@@ -155,11 +166,12 @@ The project follows an object-oriented architecture organized in packages:
 ### Physics System
 
 ```java
-- Gravity: 0.26
-- Jump velocity: -10
-- Max fall speed: 10.0
-- Normal speed: 6
-- Sprint speed: 10
+In pixels of the original (240 high, view widened to 16:9), per frame:
+- Walking speed: 1.5
+- Running speed: 2.5
+- Jump velocity: 4 (5 when running)
+- Max fall speed: 4
+- Gravity: depends on speed and on holding the jump button
 ```
 
 ### Collision System
@@ -210,8 +222,10 @@ java -jar SuperMarioJava.jar
 | Jump | W / ↑ / Space |
 | Crouch | S / ↓ |
 | Run | Shift |
-| Shoot fireball | X |
+| Shoot fireball | X / Shift |
+| Enter the bonus pipe | S / ↓ |
 | Pause | ESC / P |
+| Full screen | F11 |
 | Enter (menus) | Enter |
 
 ## 👥 Authors

@@ -1,76 +1,57 @@
 package Main;
 
-import java.awt.Font;
-import java.awt.FontFormatException;
-import java.awt.FontMetrics;
+import tile.TileManager;
+
 import java.awt.Graphics2D;
-import java.awt.Image;
-import java.io.File;
+import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
 import javax.imageio.ImageIO;
 
 public class Menu {
 
+    // Recorte del cartel dentro de fondoMenu.jpg, donde cada pixel del original ocupa 3,2
+    private static final int LOGO_X = 210, LOGO_Y = 66, LOGO_WIDTH = 605, LOGO_HEIGHT = 317;
+
     private GamePanel gp;
     private String[] menuOptions = {"EMPEZAR EL JUEGO", "ELEGIR NOMBRE", "SALIR"}; // Opciones del menú
     private int selectedOption = 0; // Opción seleccionada
-    private Image backgroundImage; // Imagen de fondo del menú
-    private Image selectorSprite;  // Sprite del selector
-    private Font gameFont;
+    private BufferedImage logo; // Cartel del título
+    private final TileManager scenery = new TileManager("/res/map01.txt", false); // Comienzo del nivel de fondo
     private boolean isChangingName = false; // Si el usuario está en el modo de cambiar nombre
 
     public Menu(GamePanel gp) {
         this.gp = gp;
 
-        // Cargar recursos relacionados con el menú
-        try {
-            // Carga de imágenes desde los recursos
-            InputStream fondoStream = getClass().getResourceAsStream("/res/fondoMenu.jpg");
-            if (fondoStream == null) {
+        try (InputStream stream = getClass().getResourceAsStream("/res/fondoMenu.jpg")) {
+            if (stream == null) {
                 throw new IOException("No se encontró la imagen fondoMenu.jpg");
             }
-            backgroundImage = ImageIO.read(fondoStream);
-
-            InputStream selectorStream = getClass().getResourceAsStream("/res/selector.jpg");
-            if (selectorStream == null) {
-                throw new IOException("No se encontró la imagen selector.jpg");
-            }
-            selectorSprite = ImageIO.read(selectorStream);
-
-            // Carga de la fuente desde los recursos
-            InputStream fontStream = getClass().getResourceAsStream("/res/PressStart2P.ttf");
-            if (fontStream == null) {
-                throw new IOException("No se encontró la fuente PressStart2P.ttf");
-            }
-            gameFont = Font.createFont(Font.TRUETYPE_FONT, fontStream).deriveFont(Font.PLAIN, 24);
-
-    } catch (IOException | FontFormatException e) {
-    e.printStackTrace();
-    // Fuente de fallback en caso de error
-    gameFont = new Font("SansSerif", Font.PLAIN, 16);
-}
-
+            logo = ImageIO.read(stream).getSubimage(LOGO_X, LOGO_Y, LOGO_WIDTH, LOGO_HEIGHT);
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
     }
 
     public void drawMenu(Graphics2D g2) {
-        // Dibujar el fondo del menú
-        g2.drawImage(backgroundImage, 0, 0, gp.screenWidth, gp.screenHeight, null);
+        scenery.drawBackground(g2, 0, Level.WIDTH, Level.HEIGHT);
+        for (int x = 0; x < Level.WIDTH; x += TileManager.SIZE) {
+            scenery.drawTile(g2, TileManager.GROUND, x, 208, 0);
+            scenery.drawTile(g2, TileManager.GROUND, x, 224, 0);
+        }
+        g2.drawImage(Sprites.get("mario").getSubimage(0, 48, 16, 16), 40, 193, null);
 
-        g2.setFont(gameFont);
-        g2.setColor(java.awt.Color.white);
+        int width = LOGO_WIDTH * 10 / 32;
+        int logoX = (Level.WIDTH - width) / 2;
+        g2.drawImage(logo, logoX, 20, width, LOGO_HEIGHT * 10 / 32, null);
 
         for (int i = 0; i < menuOptions.length; i++) {
-            String option = menuOptions[i];
-            int textWidth = g2.getFontMetrics().stringWidth(option);
-            int x = (gp.screenWidth - textWidth) / 2;
-            int y = 100 + gp.screenHeight / 2 + i * 55;
-
+            int y = 144 + i * 16;
+            GamePanel.drawCentered(g2, menuOptions[i], y);
             if (i == selectedOption) {
-                g2.drawImage(selectorSprite, x - 50, y - 30, 30, 30, null); // Dibujar el selector
+                int textWidth = g2.getFontMetrics().stringWidth(menuOptions[i]);
+                g2.drawImage(Sprites.get("hongo"), (Level.WIDTH - textWidth) / 2 - 22, y - 12, null);
             }
-
-            g2.drawString(option, x, y);
         }
     }
 
@@ -97,7 +78,6 @@ public class Menu {
                 gp.playerName = "MARIO";
             }
             gp.startNewGame();
-            gp.isInMenu = false;
         } else if (selectedOption == 1) {
             gp.keyH.lastKeyPressed = '\0'; // Descartar la tecla usada para navegar
             isChangingName = true; // Cambiar a modo de cambio de nombre
@@ -112,21 +92,5 @@ public class Menu {
 
     public void setChangingName(boolean changingName) {
         isChangingName = changingName;
-    }
-
-    public int getSelectedOption() {
-        return selectedOption;
-    }
-
-    public void setSelectedOption(int selectedOption) {
-        this.selectedOption = selectedOption;
-    }
-
-    public boolean isInMenu() {
-        return gp.isInMenu;
-    }
-
-    public void setInMenu(boolean inMenu) {
-        gp.isInMenu = inMenu;
     }
 }

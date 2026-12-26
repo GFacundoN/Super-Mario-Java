@@ -1,170 +1,88 @@
 package Main;
 
-import Entity.Enemy;
-import Entity.Player;
-import Entity.PowerUp;
-import Entity.BrickParticle;
-import Entity.CoinAnimation;
-import Entity.BlockBump;
-import Entity.Fireball;
-import Entity.Castle;
-import Entity.FlagPole;
 import tile.TileManager;
 
-import java.awt.*;
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.FontFormatException;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.event.FocusAdapter;
+import java.awt.event.FocusEvent;
+import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
-import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.ArrayList;
-import javax.imageio.ImageIO;
 import javax.swing.JPanel;
-import java.util.Iterator;
 
+/** Ventana del juego: bucle a 60 cuadros, pantallas y marcador. */
 public class GamePanel extends JPanel implements Runnable {
 
-    public final int originalTileSize = 16;
-    final int scale = 3;
-    public final int tileSize = originalTileSize * scale;
-    public final int maxScreenCol = 24;
-    public final int maxScreenRow = 15;
-    public final int screenWidth = tileSize * maxScreenCol;
-    public final int screenHeight = tileSize * maxScreenRow;
+    private enum Screen { MENU, LIVES, PLAYING, TIME_UP, GAME_OVER, VICTORY }
 
-    public final int maxWorldCol = 204;
-    public final int maxWorldRow = 15;
+    private static final int FPS = 60;
+    private static final int MAX_NAME = 8;
+    private static final int LIVES_FRAMES = 150;
+    private static final int TIME_UP_FRAMES = 120;
+    private static final int GAME_OVER_FRAMES = 300;
+    private static final int VICTORY_FRAMES = 480;
 
-    int cameraX = 0;
-    int cameraY = 0;
+    public final KeyHandler keyH = new KeyHandler();
+    public String playerName = "";
 
-    int FPS = 60;
+    private final SoundManager soundManager = new SoundManager();
+    private final MusicManager musicManager = new MusicManager();
+    private final Menu menu;
+    private final Font gameFont;
+    private final BufferedImage canvas =
+        new BufferedImage(Level.WIDTH, Level.HEIGHT, BufferedImage.TYPE_INT_RGB);
+    private BufferedImage enlarged;
 
-    public TileManager tileM;
-    public KeyHandler keyH = new KeyHandler();
-    public SoundManager soundManager;
-    public MusicManager musicManager;
-    Thread gameThread;
     // La lógica corre en gameThread y el dibujo en el hilo de Swing: nunca a la vez
     private final Object stateLock = new Object();
-    private static final int GROUND_Y = 576;
+    private Thread gameThread;
 
-    public Player player;
-    public ArrayList<Enemy> enemies = new ArrayList<>();
-    private int lives = 3;
-    private boolean isGameOver = false;
-    public boolean isDisplayingLives = false;
-    private long lifeDisplayStartTime;
-    private final int lifeDisplayDuration = 4000;
-
-    private long gameOverStartTime = 0;
-    private final int gameOverDelay = 5000;
-    
-    private Font gameFont;
-
-    public boolean isInMenu = true;
-    public String playerName = "";
-    public int coinCount = 0;
-    private Image coinImage;
-    
-    public ArrayList<PowerUp> powerUps = new ArrayList<>();
-    
-    public ArrayList<BrickParticle> brickParticles = new ArrayList<>();
-    
-    public ArrayList<CoinAnimation> coinAnimations = new ArrayList<>();
-    public ArrayList<BlockBump> blockBumps = new ArrayList<>();
-    public ArrayList<Fireball> fireballs = new ArrayList<>();
-    
-    public int levelTimer = 400;
-    private int timerCounter = 0;
-    private boolean hurryUpPlayed = false;
-    
-    public Castle castle;
-    public FlagPole flagPole;
-    
-    private boolean isVictory = false;
-    private boolean isTouchingFlag = false;
-    private boolean isWalkingToCastle = false;
-    private long victoryStartTime = 0;
-    private final int victoryDelay = 5000;
-    
-    private boolean isPaused = false;
-    private int gameStartFrameCounter = 0;
-
-    private Menu menu;
-
-    private ArrayList<Point> initialEnemyPositions = new ArrayList<>();
+    private Screen screen = Screen.MENU;
+    private int screenFrames;
+    private boolean paused;
+    private Level level;
 
     public GamePanel() {
-        this.setPreferredSize(new Dimension(screenWidth, screenHeight));
-        this.setBackground(Color.black);
-        this.setDoubleBuffered(true);
-        this.addKeyListener(keyH);
-        this.setFocusable(true);
-
-        soundManager = new SoundManager();
-        musicManager = new MusicManager();
-        
-        player = new Player(this, keyH);
-        
+        setBackground(Color.BLACK);
+        setDoubleBuffered(true);
+        addKeyListener(keyH);
+        addFocusListener(new FocusAdapter() {
+            @Override
+            public void focusLost(FocusEvent e) {
+                keyH.releaseAll();
+            }
+        });
+        setFocusable(true);
+        gameFont = loadFont();
         menu = new Menu(this);
-
-        tileM = new TileManager(this);
-        enemies.add(new Enemy(this, 400, 576));
-        initialEnemyPositions.add(new Point(400, 576));
-        enemies.add(new Enemy(this, 800, 576));
-        initialEnemyPositions.add(new Point(800, 576));
-        
-        enemies.add(new Enemy(this, 1500, 576));
-        initialEnemyPositions.add(new Point(1500, 576));
-        
-        enemies.add(new Enemy(this, 2400, 576));
-        initialEnemyPositions.add(new Point(2400, 576));
-        enemies.add(new Enemy(this, 2600, 576));
-        initialEnemyPositions.add(new Point(2600, 576));
-        
-        enemies.add(new Enemy(this, 6100, 576));
-        initialEnemyPositions.add(new Point(6100, 576));
-        enemies.add(new Enemy(this, 6300, 576));
-        initialEnemyPositions.add(new Point(6300, 576));
-        enemies.add(new Enemy(this, 6400, 576));
-        initialEnemyPositions.add(new Point(6400, 576));
-        
-        enemies.add(new Enemy(this, 8200, 576));
-        initialEnemyPositions.add(new Point(8200, 576));
-        enemies.add(new Enemy(this, 8400, 576));
-        initialEnemyPositions.add(new Point(8400, 576));
-        
-        int castleX = (maxWorldCol - 6) * tileSize;
-        int castleY = 335;
-        castle = new Castle(this, castleX, castleY);
-        
-        int flagPoleX = (maxWorldCol - 10) * tileSize;
-        int flagPoleY = 576 - (97 * 3) + 30;
-        flagPole = new FlagPole(this, flagPoleX, flagPoleY);
-
-try {
-    InputStream fontStream = getClass().getResourceAsStream("/res/PressStart2P.ttf");
-    if (fontStream == null) {
-        throw new IOException("No se encontró la fuente PressStart2P.ttf");
     }
-    gameFont = Font.createFont(Font.TRUETYPE_FONT, fontStream).deriveFont(Font.PLAIN, 24);
 
-    GraphicsEnvironment ge = GraphicsEnvironment.getLocalGraphicsEnvironment();
-    ge.registerFont(gameFont);
-
-    InputStream coinStream = getClass().getResourceAsStream("/res/coin.png");
-    if (coinStream == null) {
-        throw new IOException("No se encontró la imagen coin.png");
+    private static Font loadFont() {
+        try (InputStream stream = GamePanel.class.getResourceAsStream("/res/PressStart2P.ttf")) {
+            if (stream == null) {
+                throw new IOException("No se encontró la fuente PressStart2P.ttf");
+            }
+            return Font.createFont(Font.TRUETYPE_FONT, stream).deriveFont(8f);
+        } catch (IOException | FontFormatException e) {
+            e.printStackTrace();
+            return new Font("SansSerif", Font.PLAIN, 8);
+        }
     }
-    coinImage = ImageIO.read(coinStream);
 
-} catch (IOException | FontFormatException e) {
-    e.printStackTrace();
-    gameFont = new Font("SansSerif", Font.PLAIN, 16); 
-}
-
+    /** Tamaño de ventana con pixeles parejos que entra en el espacio disponible. */
+    public Dimension sizeFor(int maxWidth, int maxHeight, double screenScale) {
+        int zoom = (int) Math.min(maxWidth * screenScale / Level.WIDTH, maxHeight * screenScale / Level.HEIGHT);
+        zoom = Math.max(1, zoom);
+        return new Dimension((int) Math.ceil(Level.WIDTH * zoom / screenScale),
+            (int) Math.ceil(Level.HEIGHT * zoom / screenScale));
     }
-    
 
     public void startGameThread() {
         gameThread = new Thread(this);
@@ -173,27 +91,33 @@ try {
 
     @Override
     public void run() {
-        double drawInterval = 1000000000 / FPS;
-        double delta = 0;
-        long lastTime = System.nanoTime();
-        long currentTime;
+        long interval = 1000000000L / FPS;
+        long next = System.nanoTime();
 
         while (gameThread != null) {
-            currentTime = System.nanoTime();
-            // Tope para no acelerar el juego después de una demora
-            delta = Math.min(delta + (currentTime - lastTime) / drawInterval, 5);
-            lastTime = currentTime;
+            next += interval;
+            try {
+                waitUntil(next);
+            } catch (InterruptedException e) {
+                return;
+            }
+            // Después de una demora larga se sigue desde ahora, sin acelerar el juego
+            if (System.nanoTime() - next > 5 * interval) {
+                next = System.nanoTime();
+            }
+            update();
+            repaint();
+        }
+    }
 
-            if (delta >= 1) {
-                update();
-                repaint();
-                delta--;
+    /** Duerme casi todo el tiempo y afina el final, para que los cuadros salgan parejos. */
+    private static void waitUntil(long time) throws InterruptedException {
+        long left;
+        while ((left = time - System.nanoTime()) > 0) {
+            if (left > 2000000L) {
+                Thread.sleep(1); // Esperas más largas pierden precisión en Windows
             } else {
-                try {
-                    Thread.sleep(1);
-                } catch (InterruptedException e) {
-                    return;
-                }
+                Thread.yield();
             }
         }
     }
@@ -205,585 +129,227 @@ try {
     }
 
     private void updateState() {
-        if (isVictory) {
-            if (System.currentTimeMillis() - victoryStartTime > victoryDelay) {
-                resetGame();
-            }
-            return;
-        }
-
-        if (isGameOver) {
-            if (System.currentTimeMillis() - gameOverStartTime > gameOverDelay) {
-                resetGame();
-            }
-            return;
-        }
-
-        if (isDisplayingLives) {
-            if (System.currentTimeMillis() - lifeDisplayStartTime > lifeDisplayDuration) {
-                isDisplayingLives = false;
-                if (lives > 0) {
-                    player.setDefaultValues();
+        screenFrames++;
+        switch (screen) {
+            case MENU:
+                if (menu.isChangingName()) {
+                    updateNameChange();
                 } else {
-                    isGameOver = true;
-                    gameOverStartTime = System.currentTimeMillis();
+                    menu.updateMenu();
                 }
-            }
-            return;
-        }
-        
-        if (!isInMenu && keyH.pausePressed) {
-            isPaused = !isPaused;
-            if (isPaused) {
-                musicManager.pauseMusic();
-            } else {
-                musicManager.resumeMusic();
-            }
-            keyH.pausePressed = false;
-            return;
-        }
-        
-        if (isPaused) {
-            return;
-        }
-
-        if (isInMenu) {
-            soundManager.stopAllSounds();
-            musicManager.stopMusic();
-            if (menu.isChangingName()) {
-                updateNameChange();
-            } else {
-                menu.updateMenu();
-            }
-            return;
-        } else {
-            if (player.isDead()) {
-                musicManager.stopMusic();
-            } else if (!musicManager.isPlaying() && !isTouchingFlag) {
-                musicManager.playMusic(MusicManager.GROUND_THEME, true);
-            }
-            
-            gameStartFrameCounter++;
-            
-            if (!isTouchingFlag && !player.isDead() && gameStartFrameCounter > 10 && player.hasReached(flagPole.getWorldX())) {
-                isTouchingFlag = true;
-                flagPole.touchFlag();
-                player.grabFlag(flagPole.getWorldX(), flagPole.getWorldY());
-                musicManager.stopMusic();
-                soundManager.stopAllSounds();
-                soundManager.playSound(SoundManager.STAGE_CLEAR);
-            }
-            
-            if (isTouchingFlag && !isVictory) {
-                flagPole.update();
-                
-                if (!isWalkingToCastle) {
-                    boolean marioAtBottom = player.slideDownFlag(GROUND_Y - tileSize / 2);
-                    isWalkingToCastle = marioAtBottom && flagPole.isFlagAtBottom();
-                } else {
-                    if (player.worldX < castle.worldX - tileSize) {
-                        player.walkToCastle(GROUND_Y);
-                    } else if (!isVictory) {
-                        isVictory = true;
-                        victoryStartTime = System.currentTimeMillis();
-                    }
+                break;
+            case LIVES:
+                if (screenFrames >= LIVES_FRAMES) {
+                    show(Screen.PLAYING);
                 }
-            }
-            
-            if (!isTouchingFlag) {
-                player.update();
-            }
-            
-            if (!player.isDead() && !isVictory && player.worldY > maxWorldRow * tileSize) {
-                player.dieInstantly();
-            }
-
-
-            if (!player.isDead() && !isVictory && !isTouchingFlag) {
-                for (Enemy enemy : enemies) {
-                    enemy.update();
+                break;
+            case PLAYING:
+                updateGame();
+                break;
+            case TIME_UP:
+                if (screenFrames >= TIME_UP_FRAMES) {
+                    continueOrEnd();
                 }
-                
-                for (PowerUp powerUp : powerUps) {
-                    powerUp.update();
+                break;
+            case GAME_OVER:
+                if (screenFrames >= GAME_OVER_FRAMES) {
+                    showMenu();
                 }
-            }
-            
-            Iterator<BrickParticle> particleIterator = brickParticles.iterator();
-            while (particleIterator.hasNext()) {
-                BrickParticle particle = particleIterator.next();
-                particle.update();
-                if (!particle.isActive) {
-                    particleIterator.remove();
+                break;
+            default:
+                if (screenFrames >= VICTORY_FRAMES) {
+                    showMenu();
                 }
-            }
-            
-            Iterator<CoinAnimation> coinIterator = coinAnimations.iterator();
-            while (coinIterator.hasNext()) {
-                CoinAnimation coin = coinIterator.next();
-                coin.update();
-                if (!coin.isActive) {
-                    coinIterator.remove();
-                }
-            }
-            
-            Iterator<BlockBump> blockIterator = blockBumps.iterator();
-            while (blockIterator.hasNext()) {
-                BlockBump block = blockIterator.next();
-                block.update();
-                if (!block.isActive) {
-                    blockIterator.remove();
-                }
-            }
-            
-            Iterator<Fireball> fireballIterator = fireballs.iterator();
-            while (fireballIterator.hasNext()) {
-                Fireball fireball = fireballIterator.next();
-                fireball.update();
-                
-                for (Enemy enemy : enemies) {
-                    if (fireball.checkEnemyCollision(enemy)) {
-                        enemy.die();
-                        fireball.isActive = false;
-                        player.killsCont++;
-                        soundManager.playSound(SoundManager.KICK_KILL);
-                        break;
-                    }
-                }
-                
-                if (!fireball.isActive) {
-                    fireballIterator.remove();
-                }
-            }
-            
-            if (!isTouchingFlag && !player.isDead()) {
-                timerCounter++;
-                if (timerCounter >= 60) {
-                    if (levelTimer > 0) {
-                        levelTimer--;
-                    }
-                    timerCounter = 0;
-                    
-                    if (levelTimer == 100 && !hurryUpPlayed) {
-                        hurryUpPlayed = true;
-                        soundManager.playSound(SoundManager.HURRY_UP);
-                    }
-                    
-                    if (levelTimer <= 0) {
-                        player.dieInstantly();
-                    }
-                }
-            }
-            
-            Iterator<Enemy> iterator = enemies.iterator();
-            while (iterator.hasNext()) {
-                Enemy enemy = iterator.next();
-                if (!enemy.isAlive && enemy.deathTimer <= 0) {
-                    iterator.remove();
-                }
-            }
-
-            if (!isTouchingFlag && !player.isDead()) {
-                checkCollisions();
-                checkPowerUpCollisions();
-            }
-            updateCamera();
+                break;
         }
     }
 
+    private void updateGame() {
+        if (keyH.pausePressed) {
+            keyH.pausePressed = false;
+            paused = !paused;
+            if (paused) {
+                musicManager.pauseMusic();
+            } else {
+                musicManager.resumeMusic();
+                keyH.clearTaps();
+            }
+        }
+        if (paused) {
+            return;
+        }
+        level.update(keyH.readInput());
+        if (level.getMode() == Level.Mode.DEAD) {
+            if (level.getTime() == 0) {
+                show(Screen.TIME_UP);
+            } else {
+                continueOrEnd();
+            }
+        } else if (level.getMode() == Level.Mode.FINISHED) {
+            show(Screen.VICTORY);
+        }
+    }
+
+    private void continueOrEnd() {
+        if (level.getLives() > 0) {
+            level.start();
+            show(Screen.LIVES);
+        } else {
+            soundManager.playSound(SoundManager.GAME_OVER);
+            show(Screen.GAME_OVER);
+        }
+    }
+
+    private void show(Screen next) {
+        screen = next;
+        screenFrames = 0;
+        keyH.pausePressed = false;
+        keyH.clearTaps();
+    }
+
+    private void showMenu() {
+        musicManager.stopMusic();
+        soundManager.stopAllSounds();
+        keyH.clearPresses();
+        show(Screen.MENU);
+    }
+
+    public void startNewGame() {
+        level = new Level(soundManager, musicManager);
+        paused = false;
+        show(Screen.LIVES);
+    }
+
+    private void updateNameChange() {
+        if (keyH.enterPressed) {
+            menu.setChangingName(false);
+            keyH.enterPressed = false;
+        } else if (keyH.lastKeyPressed != '\0') {
+            if (keyH.lastKeyPressed == '\b') {
+                if (!playerName.isEmpty()) {
+                    playerName = playerName.substring(0, playerName.length() - 1);
+                }
+            } else if (playerName.length() < MAX_NAME) {
+                playerName += Character.toUpperCase(keyH.lastKeyPressed);
+            }
+            keyH.lastKeyPressed = '\0';
+        }
+    }
+
+    // ----------------------------------------------------------------- dibujo
 
     @Override
     public void paintComponent(Graphics g) {
         super.paintComponent(g);
         synchronized (stateLock) {
-            drawState((Graphics2D) g);
+            Graphics2D small = canvas.createGraphics();
+            small.setFont(gameFont);
+            small.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_OFF);
+            drawScreen(small);
+            small.dispose();
         }
+        drawCanvas((Graphics2D) g);
     }
 
-    private void drawState(Graphics2D g2) {
-        if (isGameOver) {
-            drawGameOver(g2);
-            g2.dispose();
+    /** Agranda la imagen conservando el 16:9; lo que sobra queda negro. */
+    private void drawCanvas(Graphics2D g2) {
+        double screenScale = g2.getTransform().getScaleX();
+        double zoom = Math.min(getWidth() * screenScale / Level.WIDTH, getHeight() * screenScale / Level.HEIGHT);
+        int whole = (int) Math.round(zoom);
+        if (whole >= 1 && Math.abs(zoom - whole) < 0.01) {
+            zoom = whole;
+        }
+        int steps = Math.max(1, (int) Math.ceil(zoom));
+        double scale = zoom / screenScale;
+        double x = Math.max(0, Math.floor((getWidth() - Level.WIDTH * scale) / 2));
+        double y = Math.max(0, Math.floor((getHeight() - Level.HEIGHT * scale) / 2));
+        if (zoom == steps) {
+            g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+            g2.drawImage(canvas, new AffineTransform(scale, 0, 0, scale, x, y), null);
             return;
         }
-
-        if (isDisplayingLives) {
-            drawLifeDisplay(g2);
-            g2.dispose();
-            return;
+        // Primero a un múltiplo entero y recién después al tamaño justo: así no hay pixeles desparejos
+        if (enlarged == null || enlarged.getWidth() != Level.WIDTH * steps) {
+            enlarged = new BufferedImage(Level.WIDTH * steps, Level.HEIGHT * steps, BufferedImage.TYPE_INT_RGB);
         }
+        Graphics2D big = enlarged.createGraphics();
+        big.drawImage(canvas, 0, 0, enlarged.getWidth(), enlarged.getHeight(), null);
+        big.dispose();
+        g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        g2.drawImage(enlarged, new AffineTransform(scale / steps, 0, 0, scale / steps, x, y), null);
+    }
 
-        if (isVictory) {
-            drawVictoryScreen(g2);
-            g2.dispose();
-            return;
-        }
-
-        if (isInMenu) {
+    private void drawScreen(Graphics2D g2) {
+        if (screen == Screen.MENU) {
             if (menu.isChangingName()) {
                 drawNameChange(g2);
             } else {
                 menu.drawMenu(g2);
             }
-        } else if (isPaused) {
-            tileM.draw(g2, cameraX, cameraY);
-            
-            if (castle != null) {
-                castle.draw(g2, cameraX, cameraY);
+            return;
+        }
+        if (screen == Screen.PLAYING) {
+            level.draw(g2);
+            drawHud(g2);
+            if (paused) {
+                drawCentered(g2, "PAUSA", 120);
             }
-            
-            player.draw(g2, cameraX, cameraY);
-            for (Enemy enemy : enemies) {
-                enemy.draw(g2, cameraX, cameraY);
-            }
-            
-            for (PowerUp powerUp : powerUps) {
-                powerUp.draw(g2, cameraX, cameraY);
-            }
-            
-            if (flagPole != null) {
-                flagPole.draw(g2, cameraX, cameraY);
-            }
-            
-            drawHUD(g2);
-            drawPauseScreen(g2);
-        } else {
-            tileM.draw(g2, cameraX, cameraY);
-            
-            for (BlockBump blockBump : blockBumps) {
-                int tileNum = tileM.mapTileNum[blockBump.tileCol][blockBump.tileRow];
-                int x = blockBump.tileCol * tileSize - cameraX;
-                int y = blockBump.tileRow * tileSize - cameraY + (int)blockBump.getOffsetY();
-                tileM.drawSingleTile(g2, tileNum, x, y, tileSize);
-            }
-            
-            for (PowerUp powerUp : powerUps) {
-                powerUp.draw(g2, cameraX, cameraY);
-            }
-            
-            for (PowerUp powerUp : powerUps) {
-                if (powerUp.isSpawning()) {
-                    int blockCol = powerUp.worldX / tileSize;
-                    int blockRow = (powerUp.worldY + tileSize) / tileSize;
-                    
-                    if (blockCol >= 0 && blockCol < maxWorldCol && blockRow >= 0 && blockRow < maxWorldRow) {
-                        int tileNum = tileM.mapTileNum[blockCol][blockRow];
-                        if (tileNum == 3) {
-                            int x = blockCol * tileSize - cameraX;
-                            int y = blockRow * tileSize - cameraY;
-                            tileM.drawSingleTile(g2, tileNum, x, y, tileSize);
-                        }
-                    }
-                }
-            }
-            
-            if (castle != null) {
-                castle.draw(g2, cameraX, cameraY);
-            }
-            
-            if (flagPole != null) {
-                flagPole.draw(g2, cameraX, cameraY);
-            }
-            
-            player.draw(g2, cameraX, cameraY);
-            for (Enemy enemy : enemies) {
-                enemy.draw(g2, cameraX, cameraY);
-            }
-            
-            for (BrickParticle particle : brickParticles) {
-                particle.draw(g2, cameraX, cameraY);
-            }
-            
-            for (CoinAnimation coin : coinAnimations) {
-                coin.draw(g2, cameraX, cameraY);
-            }
-            
-            for (Fireball fireball : fireballs) {
-                fireball.draw(g2, cameraX, cameraY);
-            }
-            
-            drawHUD(g2);
+            return;
         }
 
-        g2.dispose();
-    }
-
-    public void updateCamera() {
-        cameraX = player.worldX - (screenWidth / 2) + (tileSize / 2);
-        cameraY = player.worldY - (screenHeight / 2) + (tileSize / 2);
-
-        cameraX = Math.max(0, Math.min(cameraX, (maxWorldCol * tileSize) - screenWidth));
-        cameraY = Math.max(0, Math.min(cameraY, (maxWorldRow * tileSize) - screenHeight));
-    }
-
-    public void checkCollisions() {
-        for (Enemy enemy : enemies) {
-            if (player.collisionBounds.intersects(enemy.collisionBounds) && enemy.isAlive) {
-                int marioBottom = player.worldY + tileSize;
-                int enemyTop = enemy.worldY;
-                
-                int marioCenterX = player.worldX + tileSize / 2;
-                int enemyCenterX = enemy.worldX + enemy.collisionBounds.width / 2;
-                
-                int horizontalDistance = Math.abs(marioCenterX - enemyCenterX);
-                
-                if (player.velocityY > 0 && 
-                    marioBottom <= enemyTop + 10 && 
-                    horizontalDistance < tileSize * 0.6) {
-                    
-                    enemy.die();
-                    player.killsCont++;
-                    player.velocityY = -5;
-                    soundManager.playSound(SoundManager.KICK_KILL);
-                } else {
-                    player.die();
-                    break;
-                }
-            }
-        }
-    }
-    
-    public void onPlayerDeathAnimationComplete() {
-        lives--;
-        if (lives > 0) {
-            isDisplayingLives = true;
-            lifeDisplayStartTime = System.currentTimeMillis();
-            resetLevel();
-        } else {
-            isGameOver = true;
-            gameOverStartTime = System.currentTimeMillis();
-            musicManager.stopMusic();
-            soundManager.playSound(SoundManager.GAME_OVER);
+        g2.setColor(Color.BLACK);
+        g2.fillRect(0, 0, Level.WIDTH, Level.HEIGHT);
+        drawHud(g2);
+        switch (screen) {
+            case LIVES:
+                drawCentered(g2, "WORLD 1-1", 88);
+                g2.drawImage(Sprites.get("mario").getSubimage(0, 48, 16, 16), Level.EXTRA + 96, 105, null);
+                g2.drawString("×", Level.EXTRA + 120, 120);
+                g2.drawString(String.format("%2d", level.getLives()), Level.EXTRA + 136, 120);
+                break;
+            case TIME_UP:
+                drawCentered(g2, "TIME UP", 136);
+                break;
+            case GAME_OVER:
+                drawCentered(g2, "GAME OVER", 136);
+                break;
+            default:
+                drawCentered(g2, "¡VICTORIA!", 88);
+                drawCentered(g2, "PUNTAJE " + level.getScore(), 120);
+                drawCentered(g2, "MONEDAS " + level.getCoins(), 136);
+                drawCentered(g2, "ENEMIGOS " + level.getKills(), 152);
+                drawCentered(g2, "VIDAS " + level.getLives(), 168);
+                break;
         }
     }
 
-    public void resetLevel() {
-        enemies.clear();
-        for (int i = 0; i < initialEnemyPositions.size(); i++) {
-            Point pos = initialEnemyPositions.get(i);
-            enemies.add(new Enemy(this, pos.x, pos.y));
-        }
-
-        player.setDefaultValues();
-        player.killsCont = 0;
-
-        tileM.resetInteractiveTiles();
-
-        coinCount = 0;
-        powerUps.clear();
-        brickParticles.clear();
-        coinAnimations.clear();
-        blockBumps.clear();
-        fireballs.clear();
-        levelTimer = 400;
-        timerCounter = 0;
-        hurryUpPlayed = false;
-        isTouchingFlag = false;
-        isWalkingToCastle = false;
-        
-        if (flagPole != null) {
-            flagPole.reset();
+    private void drawHud(Graphics2D g2) {
+        g2.setColor(new Color(0xfcfcfc));
+        g2.drawString(playerName, 40, 24);
+        g2.drawString(String.format("%06d", level.getScore()), 40, 32);
+        g2.drawImage(Sprites.get("moneda_hud" + TileManager.glow(level.getFrame())), 144, 24, null);
+        g2.drawString(String.format("×%02d", level.getCoins()), 152, 32);
+        g2.drawString("WORLD", 248, 24);
+        g2.drawString("1-1", 256, 32);
+        g2.drawString("TIME", 355, 24);
+        if (screen == Screen.PLAYING) {
+            g2.drawString(String.format("%03d", level.getTime()), 363, 32);
         }
     }
 
-    public void resetGame() {
-        isGameOver = false;
-        isVictory = false;
-        isTouchingFlag = false;
-        isWalkingToCastle = false;
-        lives = 3;
-        player.setDefaultValues();
-        player.killsCont = 0;
-        musicManager.stopMusic();
-        soundManager.stopAllSounds();
-        resetLevel();
-        isInMenu = true;
-    }
-    
-    public void startNewGame() {
-        isTouchingFlag = false;
-        isWalkingToCastle = false;
-        isVictory = false;
-        isGameOver = false;
-        isPaused = false;
-        
-        resetLevel();
-        
-        player.setDefaultValues();
-        player.updateCollisionBounds();
-        player.direction = "Right";
-        gameStartFrameCounter = 0;
+    static void drawCentered(Graphics2D g2, String text, int y) {
+        g2.setColor(new Color(0xfcfcfc));
+        g2.drawString(text, (Level.WIDTH - g2.getFontMetrics().stringWidth(text)) / 2, y);
     }
 
-    public void updateNameChange() {
-        if (keyH.enterPressed) {
-            menu.setChangingName(false);
-            keyH.enterPressed = false;
-        } else {
-            if (keyH.lastKeyPressed != '\0') {
-                if (keyH.lastKeyPressed == '\b' && !playerName.isEmpty()) {
-                    playerName = playerName.substring(0, playerName.length() - 1);
-                } 
-                else if (playerName.length() < 15 && keyH.lastKeyPressed != '\b') {
-                    playerName += keyH.lastKeyPressed;
-                }
-                keyH.lastKeyPressed = '\0';
-            }
-        }
+    private void drawNameChange(Graphics2D g2) {
+        g2.setColor(Color.BLACK);
+        g2.fillRect(0, 0, Level.WIDTH, Level.HEIGHT);
+        drawCentered(g2, "INGRESE SU NOMBRE:", 104);
+        drawCentered(g2, playerName.isEmpty() ? "_" : playerName, 128);
     }
 
-    public void drawLifeDisplay(Graphics2D g2) {
-        g2.setColor(Color.black);
-        g2.fillRect(0, 0, screenWidth, screenHeight);
-
-        g2.setColor(Color.white);
-        g2.setFont(gameFont);
-
-        String worldText = "WORLD 1-1";
-        int worldTextWidth = g2.getFontMetrics().stringWidth(worldText);
-        g2.drawString(worldText, (screenWidth - worldTextWidth) / 2, screenHeight / 2 - 50);
-
-        int imageX = (screenWidth / 2) - 75;
-        int imageY = (screenHeight / 2);
-        g2.drawImage(player.StartRight, imageX, imageY, tileSize, tileSize, null);
-
-        String livesText = " X " + lives;
-        int livesTextWidth = g2.getFontMetrics().stringWidth(livesText);
-        g2.drawString(livesText, imageX + tileSize + 10, imageY + tileSize / 2 + 15);
+    Level getLevel() {
+        return level;
     }
-
-    public void drawGameOver(Graphics2D g2) {
-        g2.setColor(Color.black);
-        g2.fillRect(0, 0, screenWidth, screenHeight);
-        g2.setColor(Color.white);
-        g2.setFont(gameFont);
-        String text = "GAME OVER";
-        int textWidth = g2.getFontMetrics().stringWidth(text);
-        g2.drawString(text, (screenWidth - textWidth) / 2, screenHeight / 2);
-    }
-
-    public void spawnMushroom(int x, int y) {
-        PowerUp powerUp = new PowerUp(this, x, y, PowerUp.PowerUpType.MUSHROOM);
-        powerUps.add(powerUp);
-        System.out.println("¡Hongo spawneado!");
-    }
-    
-    public void spawnFireFlower(int x, int y) {
-        PowerUp powerUp = new PowerUp(this, x, y, PowerUp.PowerUpType.FIRE_FLOWER);
-        powerUps.add(powerUp);
-        System.out.println("🔥 ¡Fire Flower spawneada!");
-    }
-    
-    public void spawnBrickParticles(int x, int y) {
-        Color brickColor = new Color(139, 69, 19);
-        
-        brickParticles.add(new BrickParticle(this, x + tileSize/4, y + tileSize/4, -3, -8, brickColor));
-        
-        brickParticles.add(new BrickParticle(this, x + 3*tileSize/4, y + tileSize/4, 3, -8, brickColor));
-        
-        brickParticles.add(new BrickParticle(this, x + tileSize/4, y + 3*tileSize/4, -2, -6, brickColor));
-        
-        brickParticles.add(new BrickParticle(this, x + 3*tileSize/4, y + 3*tileSize/4, 2, -6, brickColor));
-    }
-    
-    public void checkPowerUpCollisions() {
-        Iterator<PowerUp> iterator = powerUps.iterator();
-        while (iterator.hasNext()) {
-            PowerUp powerUp = iterator.next();
-            if (powerUp.isActive && !powerUp.isCollected && !powerUp.isSpawning()) {
-                if (player.collisionBounds.intersects(powerUp.collisionBounds)) {
-                    if (powerUp.type == PowerUp.PowerUpType.FIRE_FLOWER) {
-                        player.powerUpFire();
-                    } else {
-                        player.powerUp();
-                    }
-                    powerUp.collect();
-                    iterator.remove();
-                }
-            }
-        }
-    }
-    
-    public void drawNameChange(Graphics2D g2) {
-        g2.setFont(gameFont);
-        g2.setColor(Color.white);
-
-        String prompt = "INGRESE SU NOMBRE:";
-        int promptWidth = g2.getFontMetrics().stringWidth(prompt);
-        g2.drawString(prompt, (screenWidth - promptWidth) / 2, screenHeight / 2 - 50);
-
-        String displayedName = playerName.isEmpty() ? "_" : playerName;
-        int nameWidth = g2.getFontMetrics().stringWidth(displayedName);
-        g2.drawString(displayedName, (screenWidth - nameWidth) / 2, screenHeight / 2 + 20);
-    }
-    
-    public void drawVictoryScreen(Graphics2D g2) {
-        g2.setColor(Color.black);
-        g2.fillRect(0, 0, screenWidth, screenHeight);
-
-        g2.setFont(gameFont);
-        g2.setColor(Color.white);
-
-        String victoryMessage = "¡VICTORIA!";
-        int messageWidth = g2.getFontMetrics().stringWidth(victoryMessage);
-        g2.drawString(victoryMessage, (screenWidth - messageWidth) / 2, screenHeight / 2 - 100);
-
-        String livesText = "Vidas restantes: " + lives;
-        int livesTextWidth = g2.getFontMetrics().stringWidth(livesText);
-        g2.drawString(livesText, (screenWidth - livesTextWidth) / 2, screenHeight / 2 - 50);
-
-        String coinsText = "Monedas obtenidas: " + coinCount;
-        int coinsTextWidth = g2.getFontMetrics().stringWidth(coinsText);
-        g2.drawString(coinsText, (screenWidth - coinsTextWidth) / 2, screenHeight / 2);
-
-        String enemiesText = "Enemigos eliminados: " + player.killsCont;
-        int enemiesTextWidth = g2.getFontMetrics().stringWidth(enemiesText);
-        g2.drawString(enemiesText, (screenWidth - enemiesTextWidth) / 2, screenHeight / 2 + 50);
-    }
-    
-    public void drawHUD(Graphics2D g2) {
-        g2.setFont(gameFont.deriveFont(Font.PLAIN, 24));
-        g2.setColor(Color.white);
-        g2.drawString(playerName, 32, 50);
-
-        g2.setFont(gameFont.deriveFont(Font.PLAIN, 24));
-        FontMetrics fm = g2.getFontMetrics();
-        int textHeight = fm.getAscent();
-
-        int scaledWidth = textHeight;
-        int scaledHeight = textHeight + 5;
-        int coinX = screenWidth / 2 - 40;
-        int coinY = 50;
-        g2.drawImage(coinImage, coinX, coinY - textHeight - 2, scaledWidth, scaledHeight, null);
-
-        String coinText = " X " + coinCount;
-        g2.drawString(coinText, coinX + scaledWidth + 10, coinY - 4 + textHeight / 4);
-        
-        g2.setFont(gameFont.deriveFont(Font.PLAIN, 20));
-        if (levelTimer <= 100) {
-            g2.setColor(Color.RED);
-        } else {
-            g2.setColor(Color.WHITE);
-        }
-        g2.drawString("TIME", screenWidth - 150, 30);
-        g2.drawString(String.format("%03d", levelTimer), screenWidth - 150, 55);
-    }
-    
-    public void drawPauseScreen(Graphics2D g2) {
-        g2.setColor(new Color(0, 0, 0, 180));
-        g2.fillRect(0, 0, screenWidth, screenHeight);
-        
-        g2.setFont(gameFont.deriveFont(Font.BOLD, 48));
-        g2.setColor(Color.WHITE);
-        String pauseText = "PAUSA";
-        int textWidth = g2.getFontMetrics().stringWidth(pauseText);
-        g2.drawString(pauseText, (screenWidth - textWidth) / 2, screenHeight / 2 - 50);
-        
-        g2.setFont(gameFont.deriveFont(Font.PLAIN, 20));
-        String continueText = "Presiona ESC o P para continuar";
-        textWidth = g2.getFontMetrics().stringWidth(continueText);
-        g2.drawString(continueText, (screenWidth - textWidth) / 2, screenHeight / 2 + 20);
-    }
-
-
 }

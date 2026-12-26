@@ -1,142 +1,92 @@
 package Entity;
 
-import Main.GamePanel;
-import java.awt.Color;
+import Main.Level;
+import Main.SoundManager;
+import Main.Sprites;
+import tile.TileManager;
+
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
-import java.awt.image.BufferedImage;
-import javax.imageio.ImageIO;
 
 public class Fireball {
-    private GamePanel gp;
-    public double worldX, worldY;
-    private double velocityX;
-    private double velocityY;
-    private double gravity = 0.3;
-    private int bounceCount = 0;
-    private final int maxBounces = 3;
-    public boolean isActive = true;
-    public Rectangle collisionBounds;
-    private int lifetime = 0;
-    private final int maxLifetime = 180; // 3 segundos
-    private int animationFrame = 0;
-    private int animationCounter = 0;
-    private BufferedImage[] fireballSprites = new BufferedImage[4];
-    private int currentFrame = 0;
-    
-    public Fireball(GamePanel gp, double x, double y, boolean facingRight) {
-        this.gp = gp;
-        this.worldX = x;
-        this.worldY = y;
-        this.velocityX = facingRight ? 8 : -8;
-        this.velocityY = -3;
-        this.collisionBounds = new Rectangle((int)x, (int)y, gp.tileSize / 2, gp.tileSize / 2);
-        
-        // Cargar sprites de fireball (4 frames para animación)
-        try {
-            fireballSprites[0] = ImageIO.read(getClass().getResourceAsStream("/res/fireball.png"));
-            fireballSprites[1] = ImageIO.read(getClass().getResourceAsStream("/res/fireball2.png"));
-            fireballSprites[2] = ImageIO.read(getClass().getResourceAsStream("/res/fireball3.png"));
-            fireballSprites[3] = ImageIO.read(getClass().getResourceAsStream("/res/fireball4.png"));
-        } catch (Exception e) {
-            System.err.println("⚠️ No se pudieron cargar sprites de fireball");
-            fireballSprites[0] = null;
-        }
+
+    private final Level level;
+    private int x;
+    private int posY;
+    private final int speedX;
+    private int speedY = 4 << 8;
+    private boolean bouncing;
+    private int explosion = -1;
+    private boolean removed;
+
+    public Fireball(Level level, int x, int y, boolean toRight) {
+        this.level = level;
+        this.x = x;
+        this.posY = y << 8;
+        this.speedX = toRight ? 4 : -4;
     }
-    
+
+    public boolean isRemoved() {
+        return removed;
+    }
+
+    public boolean isExploding() {
+        return explosion >= 0;
+    }
+
+    private int getY() {
+        return posY >> 8;
+    }
+
     public void update() {
-        velocityY += gravity;
-        worldX += velocityX;
-        worldY += velocityY;
-        
-        collisionBounds.x = (int) worldX;
-        collisionBounds.y = (int) worldY;
-        
-        if (checkGroundCollision()) {
-            velocityY = -4; // Rebote
-            bounceCount++;
-            
-            if (bounceCount >= maxBounces) {
-                isActive = false;
-            }
+        if (isExploding()) {
+            explosion++;
+            removed = explosion >= 6;
+            return;
         }
-        
-        if (checkWallCollision()) {
-            isActive = false;
-        }
-        
-        lifetime++;
-        if (lifetime >= maxLifetime) {
-            isActive = false;
-        }
-        
-        animationCounter++;
-        if (animationCounter > 2) {
-            currentFrame = (currentFrame + 1) % 4;
-            animationCounter = 0;
-        }
-        
-        if (worldY > gp.screenHeight || worldX < 0 || worldX > gp.maxWorldCol * gp.tileSize) {
-            isActive = false;
+        posY += speedY;
+        speedY = Level.applyGravity(speedY, 0x50, 3);
+        x += speedX;
+        checkBlocks();
+        int screenX = x - level.getCameraX();
+        if (screenX < 0 || screenX > Level.WIDTH - 8 || getY() >= Level.HEIGHT) {
+            removed = true;
+        } else if (!isExploding() && (level.getFrame() & 1) == 0) {
+            checkEnemies();
         }
     }
-    
-    private boolean checkGroundCollision() {
-        int playerCol = (int) worldX / gp.tileSize;
-        int playerRow = ((int) worldY + gp.tileSize / 2) / gp.tileSize;
-        
-        if (playerRow >= 0 && playerRow < gp.tileM.mapTileNum[0].length &&
-            playerCol >= 0 && playerCol < gp.tileM.mapTileNum.length) {
-            
-            int tileNum = gp.tileM.mapTileNum[playerCol][playerRow];
-            if (gp.tileM.tile[tileNum].collision && velocityY > 0) {
-                return true;
-            }
+
+    private void checkBlocks() {
+        if (getY() < 0x18 || !TileManager.isSolid(level.getTiles().atPixel(x + 4, getY() + 8))) {
+            bouncing = false;
+        } else if (speedY < 0 || bouncing) {
+            explosion = 0;
+            level.play(SoundManager.BUMP);
+        } else {
+            speedY = (-3 << 8) | (speedY & 0xff);
+            bouncing = true;
+            posY = (getY() & ~7) << 8;
         }
-        return false;
     }
-    
-    private boolean checkWallCollision() {
-        int playerCol = ((int) worldX + (velocityX > 0 ? gp.tileSize / 2 : 0)) / gp.tileSize;
-        int playerRow = (int) worldY / gp.tileSize;
-        
-        if (playerRow >= 0 && playerRow < gp.tileM.mapTileNum[0].length &&
-            playerCol >= 0 && playerCol < gp.tileM.mapTileNum.length) {
-            
-            int tileNum = gp.tileM.mapTileNum[playerCol][playerRow];
-            return gp.tileM.tile[tileNum].collision;
-        }
-        return false;
-    }
-    
-    public void draw(Graphics2D g2, int cameraX, int cameraY) {
-        if (isActive) {
-            int drawX = (int) worldX - cameraX;
-            int drawY = (int) worldY - cameraY;
-            int size = gp.tileSize / 2;
-            
-            // Usar sprite animado si está cargado
-            if (fireballSprites[0] != null) {
-                g2.drawImage(fireballSprites[currentFrame], drawX, drawY, size, size, null);
-            } else {
-                Color color1 = new Color(255, 100, 0);
-                Color color2 = new Color(255, 200, 0);
-                
-                Color currentColor = (animationFrame % 2 == 0) ? color1 : color2;
-                
-                g2.setColor(currentColor);
-                g2.fillOval(drawX, drawY, size, size);
-                
-                g2.setColor(Color.WHITE);
-                g2.fillOval(drawX + size/4, drawY + size/4, size/2, size/2);
+
+    private void checkEnemies() {
+        Rectangle bounds = new Rectangle(x, getY(), 9, 9);
+        for (Enemy enemy : level.getEnemies()) {
+            if (!enemy.isRemoved() && !enemy.isDefeated() && !enemy.isFlat() && bounds.intersects(enemy.getBounds())) {
+                enemy.defeatWithPoints();
+                explosion = 0;
+                return;
             }
         }
     }
-    
-    public boolean checkEnemyCollision(Enemy enemy) {
-        if (isActive && enemy.isAlive) {
-            return collisionBounds.intersects(enemy.collisionBounds);
+
+    public void draw(Graphics2D g2, int cameraX) {
+        int screenX = x - cameraX;
+        if (isExploding()) {
+            g2.drawImage(Sprites.get("explosion" + (Math.min(explosion, 5) / 2 + 1)), screenX - 4, getY() - 3, null);
+        } else {
+            int turn = level.getFrame() >> 2 & 3;
+            Sprites.draw(g2, Sprites.get("bola"), screenX, getY() + 1, turn >= 2, turn == 1 || turn == 2);
         }
-        return false;
     }
 }
