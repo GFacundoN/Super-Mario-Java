@@ -3,6 +3,7 @@ import { Game } from './game.js';
 import { KeyHandler } from './keyHandler.js';
 import { SoundManager } from './soundManager.js';
 import { MusicManager } from './musicManager.js';
+import { TouchControls } from './touchControls.js';
 import { loadResources } from './resources.js';
 import { unlockAudio } from './audio.js';
 
@@ -81,9 +82,14 @@ function run(game, display) {
 
 async function start() {
     await loadResources();
-    const game = new Game(new KeyHandler(window), new SoundManager(), new MusicManager());
-    window.addEventListener('keydown', unlockAudio);
-    window.addEventListener('pointerdown', unlockAudio);
+    const keys = new KeyHandler(window);
+    const game = new Game(keys, new SoundManager(), new MusicManager());
+    new TouchControls(keys, game);
+    // Con el dedo, el navegador recién habilita el sonido al levantarlo
+    for (const type of ['keydown', 'pointerdown', 'pointerup', 'touchend']) {
+        window.addEventListener(type, unlockAudio);
+    }
+    screen.addEventListener('click', event => game.tap(event.offsetY * Level.HEIGHT / screen.clientHeight));
     document.addEventListener('visibilitychange', () => {
         if (document.hidden) {
             game.pauseIfPlaying();

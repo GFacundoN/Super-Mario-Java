@@ -22,6 +22,8 @@ export class Game {
     screenFrames = 0;
     paused = false;
     level = null;
+    /** Pide el nombre fuera del juego, donde no hay teclado; null para escribirlo en pantalla. */
+    askName = null;
 
     constructor(keys, sounds, music) {
         this.keys = keys;
@@ -129,7 +131,25 @@ export class Game {
         this.show(Screen.LIVES);
     }
 
+    get inMenu() {
+        return this.screen === Screen.MENU;
+    }
+
+    /** Toque o clic en la pantalla, en pixeles del juego. */
+    tap(y) {
+        if (this.inMenu && !this.menu.changingName) {
+            this.menu.tap(y, this.keys);
+        }
+    }
+
     updateNameChange() {
+        if (this.askName !== null) {
+            this.menu.changingName = false;
+            const name = this.askName(this.playerName) ?? this.playerName;
+            this.playerName = name.replace(/[^\p{L}\p{N} ]/gu, '').trim().toUpperCase().slice(0, MAX_NAME);
+            this.keys.releaseAll(); // El cuadro se queda con los avisos de soltar
+            return;
+        }
         const key = this.keys.lastKeyPressed;
         if (this.keys.enterPressed) {
             this.menu.changingName = false;

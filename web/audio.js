@@ -1,10 +1,10 @@
 import { download } from './resources.js';
 
-/** Salida de audio compartida; el navegador la mantiene en silencio hasta la primera tecla. */
+/** Salida de audio compartida; el navegador la mantiene en silencio hasta la primera tecla o toque. */
 export const audio = new AudioContext();
 
 export function unlockAudio() {
-    if (audio.state === 'suspended') {
+    if (audio.state !== 'running') {
         audio.resume();
     }
 }

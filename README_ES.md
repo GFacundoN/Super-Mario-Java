@@ -5,7 +5,7 @@
 
 ## ▶️ Jugar Online
 
-**[Jugar en el navegador](https://gfacundon.github.io/Super-Mario-Java/)** (hace falta teclado)
+**[Jugar en el navegador](https://gfacundon.github.io/Super-Mario-Java/)** (computadora, celular o tableta)
 
 ## 📝 Descripción
 
@@ -151,6 +151,7 @@ El proyecto sigue una arquitectura orientada a objetos organizada en paquetes:
 - **`index.html`** y **`web/`**: Versión en JavaScript, sin dependencias. Cada clase del juego se llama igual que en Java y comparte los sprites, mapas y sonidos de `src/res`
 - **`web/game.js`**: Pantallas y marcador
 - **`web/main.js`**: Carga, bucle del juego y escalado
+- **`web/touchControls.js`**: Detección de pantallas táctiles y botones en pantalla, con los dibujos del mando en `web/mando`
 - **`web/audio.js`**, **`web/soundManager.js`**, **`web/musicManager.js`**: Web Audio API
 
 ### Tecnologías Utilizadas
@@ -245,6 +246,8 @@ java -jar SuperMarioJava.jar
 | Pausa | ESC / P |
 | Pantalla completa | F11 |
 | Enter (menús) | Enter |
+
+En celulares y tabletas la versión web muestra botones en pantalla: una cruceta para moverse y agacharse, **A** para saltar y **B** para correr y disparar. Las opciones del menú se eligen tocándolas.
 
 ## 👥 Autores
 

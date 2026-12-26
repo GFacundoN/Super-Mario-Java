@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Super Mario Java</title>
     <meta name="description" content="Recreación del nivel 1-1 de Super Mario Bros, jugable en el navegador.">
     <link rel="icon" href="src/res/icon.png">
@@ -14,14 +14,27 @@
         <p id="mensaje">Cargando…</p>
         <canvas id="pantalla" width="427" height="240" aria-label="Super Mario Java"></canvas>
     </main>
-    <footer>
-        <span><kbd>←</kbd> <kbd>→</kbd> mover</span>
-        <span><kbd>↑</kbd> o <kbd>Espacio</kbd> saltar</span>
-        <span><kbd>Shift</kbd> correr y disparar</span>
-        <span><kbd>↓</kbd> agacharse</span>
-        <span><kbd>P</kbd> pausa</span>
-        <span><kbd>Enter</kbd> elegir</span>
-        <span><kbd>F11</kbd> pantalla completa</span>
+    <section id="controles" aria-label="Controles táctiles">
+        <div class="mitad">
+            <div id="cruceta" aria-label="Mover y agacharse"></div>
+            <button id="completa" type="button" aria-label="Pantalla completa"><i></i><span>PANTALLA</span></button>
+        </div>
+        <div class="mitad">
+            <div id="acciones">
+                <div><i id="correr"></i><b>B</b><span>CORRER</span></div>
+                <div><i id="saltar"></i><b>A</b><span>SALTAR</span></div>
+            </div>
+            <button id="pausar" type="button" aria-label="Pausa"><i></i><span>PAUSA</span></button>
+        </div>
+    </section>
+    <footer aria-label="Teclas">
+        <div><p><kbd><svg viewBox="0 0 7 7" aria-hidden="true"><path d="M3 0h1v2h3v3H4v2H3V6H2V5H1V4H0V3h1V2h1V1h1z"/></svg></kbd><kbd><svg viewBox="0 0 7 7" aria-hidden="true"><path d="M4 0H3v2H0v3h3v2h1V6h1V5h1V4h1V3H6V2H5V1H4z"/></svg></kbd></p><span>MOVER</span></div>
+        <div><p><kbd>ESPACIO</kbd></p><span>SALTAR</span></div>
+        <div><p><kbd>SHIFT</kbd></p><span>CORRER Y DISPARAR</span></div>
+        <div><p><kbd><svg viewBox="0 0 7 7" aria-hidden="true"><path d="M0 4V3h2V0h3v3h2v1H6v1H5v1H4v1H3V6H2V5H1V4z"/></svg></kbd></p><span>AGACHARSE</span></div>
+        <div><p><kbd>ENTER</kbd></p><span>ELEGIR</span></div>
+        <div><p><kbd>P</kbd></p><span>PAUSA</span></div>
+        <div><p><kbd>F11</kbd></p><span>PANTALLA</span></div>
     </footer>
 </body>
 </html>

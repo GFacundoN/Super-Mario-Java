@@ -26,7 +26,7 @@ export class KeyHandler {
 
     constructor(target) {
         target.addEventListener('keydown', event => this.keyPressed(event));
-        target.addEventListener('keyup', event => this.held.delete(event.code));
+        target.addEventListener('keyup', event => this.release(event.code));
         target.addEventListener('blur', () => this.releaseAll());
     }
 
@@ -74,6 +74,17 @@ export class KeyHandler {
         if (BROWSER_KEYS.includes(code)) {
             event.preventDefault();
         }
+        this.press(code);
+        if (/^[\p{L}\p{N} ]$/u.test(event.key) || event.key === 'Backspace') {
+            this.lastKeyPressed = event.key;
+        }
+    }
+
+    release(code) {
+        this.held.delete(code);
+    }
+
+    press(code) {
         const first = !this.held.has(code); // Falso cuando es la repetición automática
         this.held.add(code);
 
@@ -95,9 +106,6 @@ export class KeyHandler {
         }
         if (PAUSE.includes(code) && first) {
             this.pausePressed = true;
-        }
-        if (/^[\p{L}\p{N} ]$/u.test(event.key) || event.key === 'Backspace') {
-            this.lastKeyPressed = event.key;
         }
     }
 }
