@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Super Mario Java</title>
     <meta name="description" content="Recreación del nivel 1-1 de Super Mario Bros, jugable en el navegador.">
     <link rel="icon" href="src/res/icon.png">
@@ -14,6 +14,26 @@
         <p id="mensaje">Cargando…</p>
         <canvas id="pantalla" width="427" height="240" aria-label="Super Mario Java"></canvas>
     </main>
+    <section id="controles" aria-label="Controles táctiles">
+        <div id="cruceta" aria-label="Mover y agacharse">
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+                <path class="base" d="M44 8h32a4 4 0 0 1 4 4v28h28a4 4 0 0 1 4 4v32a4 4 0 0 1-4 4H80v28a4 4 0 0 1-4 4H44a4 4 0 0 1-4-4V80H12a4 4 0 0 1-4-4V44a4 4 0 0 1 4-4h28V12a4 4 0 0 1 4-4z"/>
+                <path class="flecha izquierda" d="M32 48v24L16 60z"/>
+                <path class="flecha derecha" d="M88 48v24l16-12z"/>
+                <path class="flecha abajo" d="M48 88h24L60 104z"/>
+            </svg>
+        </div>
+        <div id="acciones">
+            <div id="correr"><b>B</b>correr</div>
+            <div id="saltar"><b>A</b>saltar</div>
+        </div>
+        <button id="pausar" type="button" aria-label="Pausa">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
+        </button>
+        <button id="completa" type="button" aria-label="Pantalla completa">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z"/></svg>
+        </button>
+    </section>
     <footer>
         <span><kbd>←</kbd> <kbd>→</kbd> mover</span>
         <span><kbd>↑</kbd> o <kbd>Espacio</kbd> saltar</span>
