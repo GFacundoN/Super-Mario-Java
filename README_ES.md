@@ -3,9 +3,13 @@
 [![Java](https://img.shields.io/badge/Java-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)](https://www.java.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](https://opensource.org/licenses/MIT)
 
+## ▶️ Jugar Online
+
+**[Jugar en el navegador](https://gfacundon.github.io/Super-Mario-Java/)** (hace falta teclado)
+
 ## 📝 Descripción
 
-**Super Mario Java** es una recreación del clásico juego Super Mario Bros desarrollada completamente en Java utilizando Swing y AWT. Este proyecto es una implementación educativa que recrea la mecánica, física y jugabilidad del icónico juego de plataformas de Nintendo desarrollado en los 80.
+**Super Mario Java** es una recreación del clásico juego Super Mario Bros desarrollada en Java utilizando Swing y AWT, con una versión en JavaScript para el navegador. Este proyecto es una implementación educativa que recrea la mecánica, física y jugabilidad del icónico juego de plataformas de Nintendo desarrollado en los 80.
 
 ## 🎯 Objetivo del Juego
 
@@ -64,7 +68,7 @@ El objetivo es controlar a Mario a través de un nivel lleno de obstáculos y en
 ### 🎵 Audio
 
 - **Música de fondo**: Tema clásico del Ground Theme
-- **Sonidos generados**: La bandera, el conteo del tiempo, la vida extra, los fuegos artificiales y las melodías de la estrella y del subsuelo se sintetizan; si se agrega `star.wav` o `underground.wav` en `src/res/sounds`, reemplazan a esas melodías
+- **Sonidos generados**: La bandera, el conteo del tiempo, la vida extra, los fuegos artificiales y las melodías de la estrella y del subsuelo se sintetizan; si se agrega `star.wav` o `underground.wav` en `src/res/sounds`, reemplazan a esas melodías en la versión de escritorio
 - **Efectos de sonido**:
   - Salto (pequeño y grande)
   - Recolección de monedas
@@ -143,6 +147,12 @@ El proyecto sigue una arquitectura orientada a objetos organizada en paquetes:
 - **`TileManager.java`**: Sistema de tiles y mapas
 - **Mapas**: `src/res/map01.txt` y `src/res/map01_bonus.txt`, un carácter por bloque
 
+#### 🌐 Versión web
+- **`index.html`** y **`web/`**: Versión en JavaScript, sin dependencias. Cada clase del juego se llama igual que en Java y comparte los sprites, mapas y sonidos de `src/res`
+- **`web/game.js`**: Pantallas y marcador
+- **`web/main.js`**: Carga, bucle del juego y escalado
+- **`web/audio.js`**, **`web/soundManager.js`**, **`web/musicManager.js`**: Web Audio API
+
 ### Tecnologías Utilizadas
 
 - **Lenguaje**: Java 8+
@@ -204,6 +214,16 @@ java -cp "build/classes;src" Main.Main
 # Ejecutar (Linux / macOS)
 java -cp "build/classes:src" Main.Main
 ```
+
+### Ejecutar la versión web en la computadora
+
+El navegador necesita un servidor local, por ejemplo el que viene con el JDK 18 o superior:
+
+```bash
+jwebserver -p 8000
+```
+
+Después, abrir http://localhost:8000/
 
 ### Ejecutar desde JAR (si está disponible)
 
