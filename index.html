@@ -15,51 +15,26 @@
         <canvas id="pantalla" width="427" height="240" aria-label="Super Mario Java"></canvas>
     </main>
     <section id="controles" aria-label="Controles táctiles">
-        <div id="cruceta" aria-label="Mover y agacharse">
-            <svg viewBox="0 0 36 36" aria-hidden="true">
-                <path class="sombra" fill-rule="evenodd" d="M12 0H24V12H36V24H24V36H12V24H0V12H12zM13 1H23V13H35V23H23V35H13V23H1V13H13z"/>
-                <path class="borde" fill-rule="evenodd" d="M13 1H23V13H35V23H23V35H13V23H1V13H13zM14 2H22V14H34V22H22V34H14V22H2V14H14z"/>
-                <path class="cara" d="M14 2H22V14H34V22H22V34H14V22H2V14H14z"/>
-                <path class="flecha izquierda" d="M8 14v8H7v-1H6v-1H5v-1H4v-2h1v-1h1v-1h1v-1z"/>
-                <path class="flecha derecha" d="M28 14v8h1v-1h1v-1h1v-1h1v-2h-1v-1h-1v-1h-1v-1z"/>
-                <path class="flecha abajo" d="M14 28h8v1h-1v1h-1v1h-1v1h-2v-1h-1v-1h-1v-1h-1z"/>
-            </svg>
+        <div class="mitad">
+            <div id="cruceta" aria-label="Mover y agacharse"></div>
+            <button id="completa" type="button" aria-label="Pantalla completa"><i></i><span>PANTALLA</span></button>
         </div>
-        <div id="acciones">
-            <div id="correr">
-                <svg viewBox="0 0 20 20" aria-hidden="true">
-                    <path class="sombra" fill-rule="evenodd" d="M7 0h6v1h-6zM5 1h10v1h-10zM3 2h14v1h-14zM2 3h16v1h-16zM2 4h16v1h-16zM1 5h18v1h-18zM1 6h18v1h-18zM0 7h20v1h-20zM0 8h20v1h-20zM0 9h20v1h-20zM0 10h20v1h-20zM0 11h20v1h-20zM0 12h20v1h-20zM1 13h18v1h-18zM1 14h18v1h-18zM2 15h16v1h-16zM2 16h16v1h-16zM3 17h14v1h-14zM5 18h10v1h-10zM7 19h6v1h-6zM7 1h6v1h-6zM5 2h10v1h-10zM4 3h12v1h-12zM3 4h14v1h-14zM2 5h16v1h-16zM2 6h16v1h-16zM1 7h18v1h-18zM1 8h18v1h-18zM1 9h18v1h-18zM1 10h18v1h-18zM1 11h18v1h-18zM1 12h18v1h-18zM2 13h16v1h-16zM2 14h16v1h-16zM3 15h14v1h-14zM4 16h12v1h-12zM5 17h10v1h-10zM7 18h6v1h-6z"/>
-                    <path class="borde" fill-rule="evenodd" d="M7 1h6v1h-6zM5 2h10v1h-10zM4 3h12v1h-12zM3 4h14v1h-14zM2 5h16v1h-16zM2 6h16v1h-16zM1 7h18v1h-18zM1 8h18v1h-18zM1 9h18v1h-18zM1 10h18v1h-18zM1 11h18v1h-18zM1 12h18v1h-18zM2 13h16v1h-16zM2 14h16v1h-16zM3 15h14v1h-14zM4 16h12v1h-12zM5 17h10v1h-10zM7 18h6v1h-6zM7 2h6v1h-6zM5 3h10v1h-10zM4 4h12v1h-12zM3 5h14v1h-14zM3 6h14v1h-14zM2 7h16v1h-16zM2 8h16v1h-16zM2 9h16v1h-16zM2 10h16v1h-16zM2 11h16v1h-16zM2 12h16v1h-16zM3 13h14v1h-14zM3 14h14v1h-14zM4 15h12v1h-12zM5 16h10v1h-10zM7 17h6v1h-6z"/>
-                    <path class="cara" d="M7 2h6v1h-6zM5 3h10v1h-10zM4 4h12v1h-12zM3 5h14v1h-14zM3 6h14v1h-14zM2 7h16v1h-16zM2 8h16v1h-16zM2 9h16v1h-16zM2 10h16v1h-16zM2 11h16v1h-16zM2 12h16v1h-16zM3 13h14v1h-14zM3 14h14v1h-14zM4 15h12v1h-12zM5 16h10v1h-10zM7 17h6v1h-6z"/>
-                </svg>
-                <span><b>B</b>CORRER</span>
+        <div class="mitad">
+            <div id="acciones">
+                <div><i id="correr"></i><b>B</b><span>CORRER</span></div>
+                <div><i id="saltar"></i><b>A</b><span>SALTAR</span></div>
             </div>
-            <div id="saltar">
-                <svg viewBox="0 0 20 20" aria-hidden="true">
-                    <path class="sombra" fill-rule="evenodd" d="M7 0h6v1h-6zM5 1h10v1h-10zM3 2h14v1h-14zM2 3h16v1h-16zM2 4h16v1h-16zM1 5h18v1h-18zM1 6h18v1h-18zM0 7h20v1h-20zM0 8h20v1h-20zM0 9h20v1h-20zM0 10h20v1h-20zM0 11h20v1h-20zM0 12h20v1h-20zM1 13h18v1h-18zM1 14h18v1h-18zM2 15h16v1h-16zM2 16h16v1h-16zM3 17h14v1h-14zM5 18h10v1h-10zM7 19h6v1h-6zM7 1h6v1h-6zM5 2h10v1h-10zM4 3h12v1h-12zM3 4h14v1h-14zM2 5h16v1h-16zM2 6h16v1h-16zM1 7h18v1h-18zM1 8h18v1h-18zM1 9h18v1h-18zM1 10h18v1h-18zM1 11h18v1h-18zM1 12h18v1h-18zM2 13h16v1h-16zM2 14h16v1h-16zM3 15h14v1h-14zM4 16h12v1h-12zM5 17h10v1h-10zM7 18h6v1h-6z"/>
-                    <path class="borde" fill-rule="evenodd" d="M7 1h6v1h-6zM5 2h10v1h-10zM4 3h12v1h-12zM3 4h14v1h-14zM2 5h16v1h-16zM2 6h16v1h-16zM1 7h18v1h-18zM1 8h18v1h-18zM1 9h18v1h-18zM1 10h18v1h-18zM1 11h18v1h-18zM1 12h18v1h-18zM2 13h16v1h-16zM2 14h16v1h-16zM3 15h14v1h-14zM4 16h12v1h-12zM5 17h10v1h-10zM7 18h6v1h-6zM7 2h6v1h-6zM5 3h10v1h-10zM4 4h12v1h-12zM3 5h14v1h-14zM3 6h14v1h-14zM2 7h16v1h-16zM2 8h16v1h-16zM2 9h16v1h-16zM2 10h16v1h-16zM2 11h16v1h-16zM2 12h16v1h-16zM3 13h14v1h-14zM3 14h14v1h-14zM4 15h12v1h-12zM5 16h10v1h-10zM7 17h6v1h-6z"/>
-                    <path class="cara" d="M7 2h6v1h-6zM5 3h10v1h-10zM4 4h12v1h-12zM3 5h14v1h-14zM3 6h14v1h-14zM2 7h16v1h-16zM2 8h16v1h-16zM2 9h16v1h-16zM2 10h16v1h-16zM2 11h16v1h-16zM2 12h16v1h-16zM3 13h14v1h-14zM3 14h14v1h-14zM4 15h12v1h-12zM5 16h10v1h-10zM7 17h6v1h-6z"/>
-                </svg>
-                <span><b>A</b>SALTAR</span>
-            </div>
+            <button id="pausar" type="button" aria-label="Pausa"><i></i><span>PAUSA</span></button>
         </div>
-        <button id="pausar" type="button" aria-label="Pausa">
-            <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1h3v10H2zM7 1h3v10H7z"/></svg>
-            <span>PAUSA</span>
-        </button>
-        <button id="completa" type="button" aria-label="Pantalla completa">
-            <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1h4v2H3v2H1zM7 1h4v4H9V3H7zM1 7h2v2h2v2H1zM9 7h2v4H7V9h2z"/></svg>
-            <span>PANTALLA</span>
-        </button>
     </section>
     <footer aria-label="Teclas">
-        <span aria-label="Flechas izquierda y derecha: mover"><kbd><svg viewBox="0 0 7 7" aria-hidden="true"><path d="M3 0h1v2h3v3H4v2H3V6H2V5H1V4H0V3h1V2h1V1h1z"/></svg></kbd><kbd><svg viewBox="0 0 7 7" aria-hidden="true"><path d="M4 0H3v2H0v3h3v2h1V6h1V5h1V4h1V3H6V2H5V1H4z"/></svg></kbd> MOVER</span>
-        <span><kbd>ESPACIO</kbd> SALTAR</span>
-        <span><kbd>SHIFT</kbd> CORRER Y DISPARAR</span>
-        <span aria-label="Flecha abajo: agacharse"><kbd><svg viewBox="0 0 7 7" aria-hidden="true"><path d="M0 4V3h2V0h3v3h2v1H6v1H5v1H4v1H3V6H2V5H1V4z"/></svg></kbd> AGACHARSE</span>
-        <span><kbd>ENTER</kbd> ELEGIR</span>
-        <span><kbd>P</kbd> PAUSA</span>
-        <span><kbd>F11</kbd> PANTALLA</span>
+        <div><p><kbd><svg viewBox="0 0 7 7" aria-hidden="true"><path d="M3 0h1v2h3v3H4v2H3V6H2V5H1V4H0V3h1V2h1V1h1z"/></svg></kbd><kbd><svg viewBox="0 0 7 7" aria-hidden="true"><path d="M4 0H3v2H0v3h3v2h1V6h1V5h1V4h1V3H6V2H5V1H4z"/></svg></kbd></p><span>MOVER</span></div>
+        <div><p><kbd>ESPACIO</kbd></p><span>SALTAR</span></div>
+        <div><p><kbd>SHIFT</kbd></p><span>CORRER Y DISPARAR</span></div>
+        <div><p><kbd><svg viewBox="0 0 7 7" aria-hidden="true"><path d="M0 4V3h2V0h3v3h2v1H6v1H5v1H4v1H3V6H2V5H1V4z"/></svg></kbd></p><span>AGACHARSE</span></div>
+        <div><p><kbd>ENTER</kbd></p><span>ELEGIR</span></div>
+        <div><p><kbd>P</kbd></p><span>PAUSA</span></div>
+        <div><p><kbd>F11</kbd></p><span>PANTALLA</span></div>
     </footer>
 </body>
 </html>

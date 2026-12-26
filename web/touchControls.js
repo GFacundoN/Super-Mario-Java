@@ -19,8 +19,9 @@ export class TouchControls {
         this.follow(this.pad, event => this.padKeys(event));
         this.follow(document.getElementById('acciones'), event => this.actionKeys(event));
         document.getElementById('pausar').addEventListener('click', () => {
-            keys.press('KeyP');
-            keys.release('KeyP');
+            const code = game.inMenu ? 'Enter' : 'KeyP';
+            keys.press(code);
+            keys.release(code);
         });
         this.setUpFullscreen(document.getElementById('completa'));
         this.detectDevice();
@@ -112,7 +113,7 @@ export class TouchControls {
                 this.keys.press(code);
             }
         }
-        this.pad.dataset.direction = ['ArrowLeft', 'ArrowRight', 'ArrowDown'].find(code => after.has(code)) ?? '';
+        this.pad.dataset.direction = ['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp'].find(code => after.has(code)) ?? '';
         this.jump.classList.toggle('apretado', after.has('Space') || after.has('Enter'));
         this.run.classList.toggle('apretado', after.has('KeyX'));
     }
@@ -130,6 +131,9 @@ export class TouchControls {
         }
         if (y > Math.abs(x)) {
             return ['ArrowDown'];
+        }
+        if (this.game.inMenu && -y > Math.abs(x)) {
+            return ['ArrowUp']; // En la partida, arriba también salta: sólo sirve en el menú
         }
         return [x < 0 ? 'ArrowLeft' : 'ArrowRight'];
     }

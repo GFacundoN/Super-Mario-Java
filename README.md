@@ -153,7 +153,7 @@ The project follows an object-oriented architecture organized in packages:
 - **`index.html`** and **`web/`**: JavaScript port, without dependencies. Each game class has the same name as in Java and shares the sprites, maps and sounds in `src/res`
 - **`web/game.js`**: Screens and HUD
 - **`web/main.js`**: Loading, game loop and scaling
-- **`web/touchControls.js`**: Touch device detection and on-screen buttons
+- **`web/touchControls.js`**: Touch device detection and on-screen buttons, with the controller art in `web/mando`
 - **`web/audio.js`**, **`web/soundManager.js`**, **`web/musicManager.js`**: Web Audio API
 
 ### Technologies Used

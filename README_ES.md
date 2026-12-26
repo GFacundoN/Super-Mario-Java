@@ -151,7 +151,7 @@ El proyecto sigue una arquitectura orientada a objetos organizada en paquetes:
 - **`index.html`** y **`web/`**: Versión en JavaScript, sin dependencias. Cada clase del juego se llama igual que en Java y comparte los sprites, mapas y sonidos de `src/res`
 - **`web/game.js`**: Pantallas y marcador
 - **`web/main.js`**: Carga, bucle del juego y escalado
-- **`web/touchControls.js`**: Detección de pantallas táctiles y botones en pantalla
+- **`web/touchControls.js`**: Detección de pantallas táctiles y botones en pantalla, con los dibujos del mando en `web/mando`
 - **`web/audio.js`**, **`web/soundManager.js`**, **`web/musicManager.js`**: Web Audio API
 
 ### Tecnologías Utilizadas
