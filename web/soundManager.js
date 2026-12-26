@@ -1,4 +1,4 @@
-import { audio, loadSound, toBuffer } from './audio.js';
+import { audio, loadOptionalSound, loadSound, toBuffer } from './audio.js';
 import { SoundSynth } from './soundSynth.js';
 
 /** Efectos de sonido. Cada uno suena una sola vez a la vez, como en la versión de escritorio. */
@@ -28,6 +28,9 @@ export class SoundManager {
         'death', 'gameover', 'pipepowerdown', 'hurryup'
     ];
 
+    /** Si existe un archivo con el nombre de estos sonidos, reemplaza al que ya estaba. */
+    static OPTIONAL = [SoundManager.STOMP, SoundManager.ONE_UP, SoundManager.FLAGPOLE, SoundManager.FIREWORK];
+
     buffers = new Map();
     playing = new Map();
 
@@ -36,11 +39,12 @@ export class SoundManager {
             this.load(name, `${name}.wav`);
         }
         this.load(SoundManager.STAGE_CLEAR, 'smb_stage_clear.wav');
-        this.load(SoundManager.STOMP, 'kickkill.wav');
+        const stomp = this.load(SoundManager.STOMP, 'kickkill.wav');
         this.addSynth(SoundManager.ONE_UP, SoundSynth.oneUp());
         this.addSynth(SoundManager.FLAGPOLE, SoundSynth.flagpole());
         this.addSynth(SoundManager.TICK, SoundSynth.tick());
         this.addSynth(SoundManager.FIREWORK, SoundSynth.firework());
+        stomp.then(() => SoundManager.OPTIONAL.forEach(name => this.loadOptional(name)));
     }
 
     async load(name, file) {
@@ -48,6 +52,13 @@ export class SoundManager {
             this.buffers.set(name, await loadSound(`sounds/${file}`));
         } catch (error) {
             console.error(`Error al cargar el sonido ${name}:`, error);
+        }
+    }
+
+    async loadOptional(name) {
+        const buffer = await loadOptionalSound(`sounds/${name}.wav`);
+        if (buffer !== null) {
+            this.buffers.set(name, buffer);
         }
     }
 

@@ -661,6 +661,14 @@ export class Level {
         return result >> 8 >= max && (result & 0xff) >= 0x80 ? max << 8 : result;
     }
 
+    /** El sonido del conteo es continuo: en pausa se corta y al seguir vuelve a empezar. */
+    silenceTick() {
+        if (this.tickFrames > 0) {
+            this.tickFrames = 0;
+            this.sounds.stopSound(SoundManager.TICK);
+        }
+    }
+
     play(sound) {
         this.sounds.playSound(sound);
     }

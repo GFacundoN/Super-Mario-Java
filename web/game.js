@@ -87,6 +87,7 @@ export class Game {
         this.paused = paused;
         if (paused) {
             this.music.pauseMusic();
+            this.level.silenceTick();
         } else {
             this.music.resumeMusic();
             this.keys.clearTaps();

@@ -1,4 +1,4 @@
-import { audio, loadSound, toBuffer } from './audio.js';
+import { audio, loadOptionalSound, loadSound, toBuffer } from './audio.js';
 import { SoundSynth } from './soundSynth.js';
 
 const GROUND_THEME_FILE = '../../web/ground-theme.wav'; // Relativo a src/res
@@ -28,6 +28,8 @@ export class MusicManager {
         this.tracks.set(MusicManager.STAR_THEME, toBuffer(SoundSynth.starTheme(), SoundSynth.RATE));
         this.tracks.set(MusicManager.UNDERGROUND_THEME, toBuffer(SoundSynth.undergroundTheme(), SoundSynth.RATE));
         this.loadGroundTheme();
+        this.loadOptional(MusicManager.STAR_THEME);
+        this.loadOptional(MusicManager.UNDERGROUND_THEME);
     }
 
     async loadGroundTheme() {
@@ -39,6 +41,14 @@ export class MusicManager {
             this.start();
         } catch (error) {
             console.error('Error al cargar la música:', error);
+        }
+    }
+
+    /** Usa el archivo propio, si existe, en vez de la melodía generada. */
+    async loadOptional(name) {
+        const buffer = await loadOptionalSound(`sounds/${name}.wav`);
+        if (buffer !== null) {
+            this.tracks.set(name, buffer);
         }
     }
 

@@ -18,6 +18,8 @@ export class KeyHandler {
     pausePressed = false;
     /** Última letra, número, espacio o 'Backspace', para escribir el nombre. */
     lastKeyPressed = '';
+    /** Aviso para quien mantiene teclas apretadas por su cuenta, como los botones táctiles. */
+    onReleaseAll = null;
 
     held = new Set();
     lastWasLeft = false; // Con izquierda y derecha juntas manda la última
@@ -60,6 +62,7 @@ export class KeyHandler {
         this.clearPresses();
         this.clearTaps();
         this.pausePressed = false;
+        this.onReleaseAll?.();
     }
 
     isHeld(codes) {

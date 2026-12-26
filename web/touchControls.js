@@ -15,6 +15,7 @@ export class TouchControls {
         this.pad = document.getElementById('cruceta');
         this.jump = document.getElementById('saltar');
         this.run = document.getElementById('correr');
+        keys.onReleaseAll = () => this.forgetFingers();
 
         this.follow(this.pad, event => this.padKeys(event));
         this.follow(document.getElementById('acciones'), event => this.actionKeys(event));
@@ -92,8 +93,10 @@ export class TouchControls {
         });
         for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
             element.addEventListener(type, event => {
-                this.hold(event.pointerId, []);
-                this.fingers.delete(event.pointerId);
+                if (this.fingers.has(event.pointerId)) {
+                    this.hold(event.pointerId, []);
+                    this.fingers.delete(event.pointerId);
+                }
             });
         }
     }
@@ -113,9 +116,20 @@ export class TouchControls {
                 this.keys.press(code);
             }
         }
+        this.showHeld(after);
+    }
+
+    /** Dibuja hundidos los botones apretados. */
+    showHeld(after) {
         this.pad.dataset.direction = ['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp'].find(code => after.has(code)) ?? '';
         this.jump.classList.toggle('apretado', after.has('Space') || after.has('Enter'));
         this.run.classList.toggle('apretado', after.has('KeyX'));
+    }
+
+    /** Si algo tapó la página, el aviso de levantar el dedo puede no llegar nunca. */
+    forgetFingers() {
+        this.fingers.clear();
+        this.showHeld(new Set());
     }
 
     heldCodes() {
