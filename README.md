@@ -5,9 +5,13 @@
 
 [🇪🇸 Versión en Español](README_ES.md)
 
+## ▶️ Play Online
+
+**[Play in the browser](https://gfacundon.github.io/Super-Mario-Java/)** (keyboard required)
+
 ## Description
 
-**Super Mario Java** is a recreation of the classic Super Mario Bros game developed entirely in Java using Swing and AWT. This project is an educational implementation that recreates the mechanics, physics, and gameplay of Nintendo's iconic platform game developed in 80s.
+**Super Mario Java** is a recreation of the classic Super Mario Bros game developed in Java using Swing and AWT, with a JavaScript port for the browser. This project is an educational implementation that recreates the mechanics, physics, and gameplay of Nintendo's iconic platform game developed in 80s.
 
 ## Game Objective
 
@@ -66,7 +70,7 @@ The objective is to control Mario through a level full of obstacles and enemies 
 ### 🎵 Audio
 
 - **Background music**: Classic Ground Theme
-- **Generated sounds**: Flagpole, time countdown, extra life, fireworks, star and underground tunes are synthesized; adding `star.wav` or `underground.wav` to `src/res/sounds` replaces those tunes
+- **Generated sounds**: Flagpole, time countdown, extra life, fireworks, star and underground tunes are synthesized; adding `star.wav` or `underground.wav` to `src/res/sounds` replaces those tunes in the desktop version
 - **Sound effects**:
   - Jump (small and big)
   - Coin collection
@@ -145,6 +149,12 @@ The project follows an object-oriented architecture organized in packages:
 - **`TileManager.java`**: Tile and map system
 - **Maps**: `src/res/map01.txt` and `src/res/map01_bonus.txt`, one character per tile
 
+#### 🌐 Web version
+- **`index.html`** and **`web/`**: JavaScript port, without dependencies. Each game class has the same name as in Java and shares the sprites, maps and sounds in `src/res`
+- **`web/game.js`**: Screens and HUD
+- **`web/main.js`**: Loading, game loop and scaling
+- **`web/audio.js`**, **`web/soundManager.js`**, **`web/musicManager.js`**: Web Audio API
+
 ### Technologies Used
 
 - **Language**: Java 8+
@@ -206,6 +216,16 @@ java -cp "build/classes;src" Main.Main
 # Run (Linux / macOS)
 java -cp "build/classes:src" Main.Main
 ```
+
+### Run the web version locally
+
+The browser needs a local server, for example the one included in JDK 18 or higher:
+
+```bash
+jwebserver -p 8000
+```
+
+Then open http://localhost:8000/
 
 ### Run from JAR (if available)
 
