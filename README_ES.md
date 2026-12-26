@@ -64,6 +64,7 @@ El objetivo es controlar a Mario a través de un nivel lleno de obstáculos y en
 ### 🎵 Audio
 
 - **Música de fondo**: Tema clásico del Ground Theme
+- **Sonidos generados**: La bandera, el conteo del tiempo, la vida extra, los fuegos artificiales y las melodías de la estrella y del subsuelo se sintetizan; si se agrega `star.wav` o `underground.wav` en `src/res/sounds`, reemplazan a esas melodías
 - **Efectos de sonido**:
   - Salto (pequeño y grande)
   - Recolección de monedas

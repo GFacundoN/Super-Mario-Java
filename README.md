@@ -66,6 +66,7 @@ The objective is to control Mario through a level full of obstacles and enemies 
 ### 🎵 Audio
 
 - **Background music**: Classic Ground Theme
+- **Generated sounds**: Flagpole, time countdown, extra life, fireworks, star and underground tunes are synthesized; adding `star.wav` or `underground.wav` to `src/res/sounds` replaces those tunes
 - **Sound effects**:
   - Jump (small and big)
   - Coin collection
