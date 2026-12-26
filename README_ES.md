@@ -68,7 +68,7 @@ El objetivo es controlar a Mario a través de un nivel lleno de obstáculos y en
 ### 🎵 Audio
 
 - **Música de fondo**: Tema clásico del Ground Theme
-- **Sonidos generados**: La bandera, el conteo del tiempo, la vida extra, los fuegos artificiales y las melodías de la estrella y del subsuelo se sintetizan; si se agrega `star.wav` o `underground.wav` en `src/res/sounds`, reemplazan a esas melodías en la versión de escritorio
+- **Sonidos generados**: La bandera, el conteo del tiempo, la vida extra, los fuegos artificiales y las melodías de la estrella y del subsuelo se sintetizan; los archivos `stomp.wav`, `oneup.wav`, `flagpole.wav`, `firework.wav`, `star.wav` o `underground.wav` en `src/res/sounds` los reemplazan en las dos versiones
 - **Efectos de sonido**:
   - Salto (pequeño y grande)
   - Recolección de monedas
@@ -225,6 +225,14 @@ jwebserver -p 8000
 ```
 
 Después, abrir http://localhost:8000/
+
+### Probar la versión web
+
+Con Node.js 22 o superior:
+
+```bash
+node --test tests/*.test.mjs
+```
 
 ### Ejecutar desde JAR (si está disponible)
 

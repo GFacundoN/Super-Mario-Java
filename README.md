@@ -70,7 +70,7 @@ The objective is to control Mario through a level full of obstacles and enemies 
 ### 🎵 Audio
 
 - **Background music**: Classic Ground Theme
-- **Generated sounds**: Flagpole, time countdown, extra life, fireworks, star and underground tunes are synthesized; adding `star.wav` or `underground.wav` to `src/res/sounds` replaces those tunes in the desktop version
+- **Generated sounds**: Flagpole, time countdown, extra life, fireworks, star and underground tunes are synthesized; files named `stomp.wav`, `oneup.wav`, `flagpole.wav`, `firework.wav`, `star.wav` or `underground.wav` in `src/res/sounds` replace them in both versions
 - **Sound effects**:
   - Jump (small and big)
   - Coin collection
@@ -227,6 +227,14 @@ jwebserver -p 8000
 ```
 
 Then open http://localhost:8000/
+
+### Test the web version
+
+With Node.js 22 or higher:
+
+```bash
+node --test tests/*.test.mjs
+```
 
 ### Run from JAR (if available)
 

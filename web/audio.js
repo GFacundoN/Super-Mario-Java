@@ -14,6 +14,15 @@ export async function loadSound(path) {
     return audio.decodeAudioData(data);
 }
 
+/** Como loadSound, pero devuelve null si el archivo no está. */
+export async function loadOptionalSound(path) {
+    try {
+        return await loadSound(path);
+    } catch {
+        return null;
+    }
+}
+
 /** Convierte las muestras generadas por el programa en un sonido reproducible. */
 export function toBuffer(samples, rate) {
     const buffer = audio.createBuffer(1, samples.length, rate);

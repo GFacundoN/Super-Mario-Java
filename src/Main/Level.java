@@ -662,6 +662,14 @@ public class Level {
         return result >> 8 >= max && (result & 0xff) >= 0x80 ? max << 8 : result;
     }
 
+    /** El sonido del conteo es continuo: en pausa se corta y al seguir vuelve a empezar. */
+    public void silenceTick() {
+        if (tickFrames > 0) {
+            tickFrames = 0;
+            sounds.stopSound(SoundManager.TICK);
+        }
+    }
+
     public void play(String sound) {
         sounds.playSound(sound);
     }

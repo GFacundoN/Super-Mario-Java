@@ -58,6 +58,17 @@ public class SoundManager {
         loadSynth(FLAGPOLE, SoundSynth.flagpole());
         loadSynth(TICK, SoundSynth.tick());
         loadSynth(FIREWORK, SoundSynth.firework());
+        for (String name : new String[] {STOMP, ONE_UP, FLAGPOLE, FIREWORK}) {
+            loadOptional(name);
+        }
+    }
+
+    /** Si existe un archivo con el nombre del sonido, reemplaza al que ya estaba */
+    private void loadOptional(String name) {
+        String path = "/res/sounds/" + name + ".wav";
+        if (getClass().getResource(path) != null) {
+            loadSound(name, path);
+        }
     }
 
     /** Carga un sonido generado por el programa */

@@ -170,6 +170,7 @@ public class GamePanel extends JPanel implements Runnable {
             paused = !paused;
             if (paused) {
                 musicManager.pauseMusic();
+                level.silenceTick();
             } else {
                 musicManager.resumeMusic();
                 keyH.clearTaps();
