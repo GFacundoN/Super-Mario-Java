@@ -39,6 +39,7 @@ export class TileManager {
 
     // El decorado del original se repite cada 48 columnas: {columna, fila, sprite}
     static SCENERY_PERIOD = 48;
+    static GROUND_ROW = 13;
     static SCENERY = [
         [0, 10, 'colina'], [16, 11, 'colina_chica'],
         [8, 3, 'nube1'], [19, 2, 'nube1'], [27, 3, 'nube3'], [36, 2, 'nube2'],
@@ -106,10 +107,27 @@ export class TileManager {
         for (let base = Math.trunc(cameraX / TileManager.SIZE / TileManager.SCENERY_PERIOD) * TileManager.SCENERY_PERIOD;
                 base * TileManager.SIZE < cameraX + width; base += TileManager.SCENERY_PERIOD) {
             for (const item of TileManager.SCENERY) {
-                ctx.drawImage(Sprites.get(item[2]),
-                    (base + item[0]) * TileManager.SIZE - cameraX, item[1] * TileManager.SIZE);
+                const image = Sprites.get(item[2]);
+                const col = base + item[0];
+                const y = item[1] * TileManager.SIZE;
+                if (this.hasSupport(col, y, image)) {
+                    ctx.drawImage(image, col * TileManager.SIZE - cameraX, y);
+                }
             }
         }
+    }
+
+    /** Colinas y arbustos necesitan piso en todo su ancho; las nubes no. */
+    hasSupport(col, y, image) {
+        if (y + image.height < TileManager.GROUND_ROW * TileManager.SIZE) {
+            return true;
+        }
+        for (let x = 0; x < image.width; x += TileManager.SIZE) {
+            if (this.at(col + x / TileManager.SIZE, TileManager.GROUND_ROW) !== TileManager.GROUND) {
+                return false;
+            }
+        }
+        return true;
     }
 
     draw(ctx, cameraX, width, frame) {
@@ -120,8 +138,33 @@ export class TileManager {
         }
         for (let row = 0; row < this.map.length; row++) {
             for (let col = first; col <= last; col++) {
-                this.drawTile(ctx, this.map[row][col], col * TileManager.SIZE - cameraX, TileManager.TOP + row * TileManager.SIZE, frame);
+                if (this.isIsland(col, row)) {
+                    this.drawIsland(ctx, col, row, cameraX);
+                } else {
+                    this.drawTile(ctx, this.map[row][col], col * TileManager.SIZE - cameraX, TileManager.TOP + row * TileManager.SIZE, frame);
+                }
             }
+        }
+    }
+
+    /** Piso al aire libre sin otro piso debajo; la última fila del mapa no cuenta. */
+    isIsland(col, row) {
+        return !this.underground && row < this.map.length - 1
+            && this.map[row][col] === TileManager.GROUND && this.map[row + 1][col] !== TileManager.GROUND;
+    }
+
+    drawIsland(ctx, col, row, cameraX) {
+        const x = col * TileManager.SIZE - cameraX;
+        const left = !this.isIsland(col - 1, row);
+        const right = !this.isIsland(col + 1, row);
+        const part = left ? 'pastoizq' : right ? 'pastoder' : 'pastocentro';
+        ctx.drawImage(Sprites.get(part), x, TileManager.TOP + row * TileManager.SIZE);
+        if (left || right) {
+            return;
+        }
+        // Columna de tierra, solo decorado: baja hasta el fondo o hasta el piso de abajo
+        for (let below = row + 1; below < this.map.length && this.map[below][col] !== TileManager.GROUND; below++) {
+            ctx.drawImage(Sprites.get('tierra'), x, TileManager.TOP + below * TileManager.SIZE);
         }
     }
 

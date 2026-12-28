@@ -109,6 +109,7 @@ El objetivo es controlar a Mario a través de un nivel lleno de obstáculos y en
 
 - **Mundo 1-1**: Mapa de 212 columnas con la distribución del original, más la sala subterránea
 - **Mundo 1-2**: Nivel subterráneo con plataformas móviles, sala secreta, un cuarto escondido con caños a otros mundos (todavía sin hacer) y salida al exterior con la bandera
+- **Mundo 1-3**: Islas con pasto sobre el vacío, con plataformas móviles, Koopas rojos que dan la vuelta en los bordes y Koopas con alas
 - **Scroll horizontal**: Cámara que sólo avanza
 - **Elementos decorativos**: Nubes, colinas, arbustos, castillo
 - **Bandera al final**: Objetivo visual del nivel
@@ -148,7 +149,7 @@ El proyecto sigue una arquitectura orientada a objetos organizada en paquetes:
 
 #### 📦 Paquete `tile`
 - **`TileManager.java`**: Sistema de tiles y mapas
-- **Mapas**: `src/res/map01*.txt` (1-1) y `src/res/map02*.txt` (1-2), un carácter por bloque
+- **Mapas**: `src/res/map01*.txt` (1-1), `src/res/map02*.txt` (1-2) y `src/res/map03.txt` (1-3), un carácter por bloque
 
 #### 🌐 Versión web
 - **`index.html`** y **`web/`**: Versión en JavaScript, sin dependencias. Cada clase del juego se llama igual que en Java y comparte los sprites, mapas y sonidos de `src/res`

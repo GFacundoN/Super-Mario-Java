@@ -16,8 +16,8 @@ const State = Object.freeze({
 });
 
 /**
- * Goomba o Koopa Troopa verde. El origen es el de una figura de 24 px de alto;
- * el Goomba ocupa los 16 de abajo.
+ * Goomba o Koopa Troopa, que puede tener alas. El origen es el de una figura de
+ * 24 px de alto; el Goomba ocupa los 16 de abajo.
  */
 export class Enemy {
     static Type = Type;
@@ -25,6 +25,8 @@ export class Enemy {
     static WALK_SPEED = 8;
     static SHELL_SPEED = 0x30;
     static GRAVITY = 0x3d;
+    static HOVER_SPEED = 0x80;
+    static HOVER_RANGE = 64;
 
     level = null;
     type = null;
@@ -41,11 +43,18 @@ export class Enemy {
     removed = false;
     touching = new Set();
 
-    constructor(level, type, x, y) {
+    constructor(level, type, x, y, staysOnPlatform = false, flying = false) {
         this.level = level;
         this.type = type;
+        this.staysOnPlatform = staysOnPlatform;
+        this.flying = flying;
         this.posX = x << 4;
         this.posY = y << 8;
+        this.hoverTop = y;
+        if (flying) {
+            this.speedX = 0;
+            this.speedY = Enemy.HOVER_SPEED;
+        }
     }
 
     getX() {
@@ -97,7 +106,7 @@ export class Enemy {
     }
 
     update() {
-        if (this.state !== State.DEFEATED) {
+        if (this.state !== State.DEFEATED && !this.flying) {
             this.checkBlocks();
         }
         if ((this.level.getFrame() & 1) === 1) {
@@ -117,6 +126,10 @@ export class Enemy {
     // ------------------------------------------------------------ movimiento
 
     move() {
+        if (this.flying) {
+            this.hover();
+            return;
+        }
         switch (this.state) {
             case State.WALKING:
             case State.SLIDING:
@@ -136,6 +149,16 @@ export class Enemy {
                 this.waitOnGround();
                 break;
         }
+    }
+
+    hover() {
+        this.posY += this.speedY;
+        if (this.getY() <= this.hoverTop) {
+            this.speedY = Enemy.HOVER_SPEED;
+        } else if (this.getY() >= this.hoverTop + Enemy.HOVER_RANGE) {
+            this.speedY = -Enemy.HOVER_SPEED;
+        }
+        this.movingRight = this.level.getPlayer().getX() > this.getX();
     }
 
     fall() {
@@ -228,6 +251,9 @@ export class Enemy {
                 this.level.play(SoundManager.BUMP);
             }
             this.turnAround();
+        } else if (this.staysOnPlatform && this.state === State.WALKING
+                && !TileManager.isSolid(tiles.atPixel(this.getX() + (this.movingRight ? 14 : 2), this.getY() + 24))) {
+            this.turnAround();
         }
     }
 
@@ -263,6 +289,7 @@ export class Enemy {
     }
 
     launch() {
+        this.flying = false;
         this.posY -= 2 << 8;
         this.speedY = -3 << 8;
         this.movingRight = this.getX() >= this.level.getPlayer().getX();
@@ -272,16 +299,27 @@ export class Enemy {
     stomp() {
         const player = this.level.getPlayer();
         this.level.play(SoundManager.STOMP);
-        this.state = State.STOMPED;
-        this.shellChain = 0;
         player.stompChain++;
         this.level.addScore(player.stompChain + player.stompTimer, this);
         player.stompTimer++;
+        player.bounce();
+        if (this.flying) {
+            this.loseWings();
+            return;
+        }
+        this.state = State.STOMPED;
+        this.shellChain = 0;
         this.timer = 0x10;
         if (this.type === Type.GOOMBA) {
             this.level.countKill();
         }
-        player.bounce();
+    }
+
+    loseWings() {
+        this.flying = false;
+        this.state = State.FALLING;
+        this.speedX = this.movingRight ? Enemy.WALK_SPEED : -Enemy.WALK_SPEED;
+        this.speedY = 0;
     }
 
     kick() {
@@ -391,12 +429,19 @@ export class Enemy {
             return;
         }
         if (this.state === State.WALKING || this.state === State.FALLING) {
-            Sprites.draw(ctx, Sprites.get(step ? 'koopa2' : 'koopa1'), x, y, this.movingRight, false);
+            Sprites.draw(ctx, this.sprite(step ? 'koopa2' : 'koopa1'), x, y, this.movingRight, false);
+            if (this.flying) {
+                Sprites.draw(ctx, Sprites.get(step ? 'ala2' : 'ala1'), this.movingRight ? x - 2 : x + 8, y + 3, this.movingRight, false);
+            }
             return;
         }
         const wakingUp = this.isStomped() && this.timer < 5 && (frame & 8) !== 0;
-        const shell = Sprites.get(wakingUp ? 'caparazon_patas' : 'caparazon');
+        const shell = this.sprite(wakingUp ? 'caparazon_patas' : 'caparazon');
         const upsideDown = this.isDefeated() || this.state === State.STUNNED || this.state === State.UPSIDE_DOWN;
         Sprites.draw(ctx, shell, x, y + 8, false, upsideDown);
+    }
+
+    sprite(name) {
+        return this.staysOnPlatform ? Sprites.get(name, Sprites.PALETTE_GREEN, Sprites.PALETTE_RED) : Sprites.get(name);
     }
 }

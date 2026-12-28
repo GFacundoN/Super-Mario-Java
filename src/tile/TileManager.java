@@ -51,6 +51,7 @@ public class TileManager {
 
     // El decorado del original se repite cada 48 columnas: {columna, fila, sprite}
     private static final int SCENERY_PERIOD = 48;
+    private static final int GROUND_ROW = 13;
     private static final Object[][] SCENERY = {
         {0, 10, "colina"}, {16, 11, "colina_chica"},
         {8, 3, "nube1"}, {19, 2, "nube1"}, {27, 3, "nube3"}, {36, 2, "nube2"},
@@ -137,10 +138,26 @@ public class TileManager {
         for (int base = cameraX / SIZE / SCENERY_PERIOD * SCENERY_PERIOD;
                 base * SIZE < cameraX + width; base += SCENERY_PERIOD) {
             for (Object[] item : SCENERY) {
-                g2.drawImage(Sprites.get((String) item[2]),
-                    (base + (Integer) item[0]) * SIZE - cameraX, (Integer) item[1] * SIZE, null);
+                BufferedImage image = Sprites.get((String) item[2]);
+                int col = base + (Integer) item[0];
+                int y = (Integer) item[1] * SIZE;
+                if (hasSupport(col, y, image)) {
+                    g2.drawImage(image, col * SIZE - cameraX, y, null);
+                }
             }
         }
+    }
+
+    private boolean hasSupport(int col, int y, BufferedImage image) {
+        if (y + image.getHeight() < GROUND_ROW * SIZE) {
+            return true;
+        }
+        for (int x = 0; x < image.getWidth(); x += SIZE) {
+            if (at(col + x / SIZE, GROUND_ROW) != GROUND) {
+                return false;
+            }
+        }
+        return true;
     }
 
     public void draw(Graphics2D g2, int cameraX, int width, int frame) {
@@ -151,8 +168,31 @@ public class TileManager {
         }
         for (int row = 0; row < map.length; row++) {
             for (int col = first; col <= last; col++) {
-                drawTile(g2, map[row][col], col * SIZE - cameraX, TOP + row * SIZE, frame);
+                if (isIsland(col, row)) {
+                    drawIsland(g2, col, row, cameraX);
+                } else {
+                    drawTile(g2, map[row][col], col * SIZE - cameraX, TOP + row * SIZE, frame);
+                }
             }
+        }
+    }
+
+    private boolean isIsland(int col, int row) {
+        return !underground && col >= 0 && col < getColumns() && row < map.length - 1
+            && map[row][col] == GROUND && map[row + 1][col] != GROUND;
+    }
+
+    private void drawIsland(Graphics2D g2, int col, int row, int cameraX) {
+        int x = col * SIZE - cameraX;
+        boolean left = !isIsland(col - 1, row);
+        boolean right = !isIsland(col + 1, row);
+        String part = left ? "pastoizq" : right ? "pastoder" : "pastocentro";
+        g2.drawImage(Sprites.get(part), x, TOP + row * SIZE, null);
+        if (left || right) {
+            return;
+        }
+        for (int below = row + 1; below < map.length && map[below][col] != GROUND; below++) {
+            g2.drawImage(Sprites.get("tierra"), x, TOP + below * SIZE, null);
         }
     }
 

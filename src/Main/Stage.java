@@ -5,9 +5,10 @@ final class Stage {
 
     /**
      * Cada enemigo es {columna que lo activa, y inicial, cantidad (0 = uno solo en
-     * esa columna), 1 si es Koopa}, ordenados por columna.
+     * esa columna), tipo}, ordenados por columna. Tipos: 0 Goomba, 1 Koopa, 2 Koopa
+     * rojo que no se cae y 3 Koopa rojo con alas.
      */
-    static final Stage[] ALL = {world11(), world12()};
+    static final Stage[] ALL = {world11(), world12(), world13()};
 
     String name;
     String map;
@@ -102,6 +103,22 @@ final class Stage {
         stage.platforms = new int[][] {{2212, 1}, {2268, 0}, {2452, 1}, {2508, 0}};
         stage.flagCol = 24;
         stage.castleCol = 29;
+        return stage;
+    }
+
+    private static Stage world13() {
+        Stage stage = new Stage();
+        stage.name = "1-3";
+        stage.map = "/res/map03.txt";
+        stage.spawns = new int[][] {
+            {29, 0x78, 0, 2}, {44, 0x28, 0, 2}, {48, 0x40, 0, 3}, {62, 0xb8, 0, 2}, {74, 0x40, 0, 3},
+            {79, 0x48, 0, 2}, {102, 0x40, 0, 3}, {107, 0x58, 0, 2}, {111, 0x58, 0, 0}, {124, 0x78, 0, 2},
+            {127, 0x40, 0, 3}, {136, 0xb8, 0, 0}, {147, 0xb8, 0, 0}, {149, 0xb8, 0, 0},
+        };
+        stage.checkpointCol = 64;
+        stage.platforms = new int[][] {{1320, 1}, {1440, 0}};
+        stage.flagCol = 152;
+        stage.castleCol = 156;
         return stage;
     }
 }

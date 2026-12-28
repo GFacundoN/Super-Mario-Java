@@ -12,8 +12,8 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * Goomba o Koopa Troopa verde. El origen es el de una figura de 24 px de alto;
- * el Goomba ocupa los 16 de abajo.
+ * Goomba o Koopa Troopa, que puede tener alas. El origen es el de una figura de
+ * 24 px de alto; el Goomba ocupa los 16 de abajo.
  */
 public class Enemy {
 
@@ -25,12 +25,17 @@ public class Enemy {
     private static final int WALK_SPEED = 8;
     private static final int SHELL_SPEED = 0x30;
     private static final int GRAVITY = 0x3d;
+    private static final int HOVER_SPEED = 0x80;
+    private static final int HOVER_RANGE = 64;
 
     private final Level level;
     public final Type type;
+    private final boolean staysOnPlatform;
+    private boolean flying;
 
     private int posX;
     private int posY;
+    private final int hoverTop;
     private int speedX = -WALK_SPEED;
     private int speedY;
     private boolean movingRight;
@@ -41,11 +46,18 @@ public class Enemy {
     private boolean removed;
     private final Set<Enemy> touching = new HashSet<>();
 
-    public Enemy(Level level, Type type, int x, int y) {
+    public Enemy(Level level, Type type, int x, int y, boolean staysOnPlatform, boolean flying) {
         this.level = level;
         this.type = type;
+        this.staysOnPlatform = staysOnPlatform;
+        this.flying = flying;
         this.posX = x << 4;
         this.posY = y << 8;
+        this.hoverTop = y;
+        if (flying) {
+            speedX = 0;
+            speedY = HOVER_SPEED;
+        }
     }
 
     public int getX() {
@@ -97,7 +109,7 @@ public class Enemy {
     }
 
     public void update() {
-        if (state != State.DEFEATED) {
+        if (state != State.DEFEATED && !flying) {
             checkBlocks();
         }
         if ((level.getFrame() & 1) == 1) {
@@ -117,6 +129,10 @@ public class Enemy {
     // ------------------------------------------------------------ movimiento
 
     private void move() {
+        if (flying) {
+            hover();
+            return;
+        }
         switch (state) {
             case WALKING:
             case SLIDING:
@@ -136,6 +152,16 @@ public class Enemy {
                 waitOnGround();
                 break;
         }
+    }
+
+    private void hover() {
+        posY += speedY;
+        if (getY() <= hoverTop) {
+            speedY = HOVER_SPEED;
+        } else if (getY() >= hoverTop + HOVER_RANGE) {
+            speedY = -HOVER_SPEED;
+        }
+        movingRight = level.getPlayer().getX() > getX();
     }
 
     private void fall() {
@@ -228,6 +254,9 @@ public class Enemy {
                 level.play(SoundManager.BUMP);
             }
             turnAround();
+        } else if (staysOnPlatform && state == State.WALKING
+                && !TileManager.isSolid(tiles.atPixel(getX() + (movingRight ? 14 : 2), getY() + 24))) {
+            turnAround();
         }
     }
 
@@ -263,6 +292,7 @@ public class Enemy {
     }
 
     private void launch() {
+        flying = false;
         posY -= 2 << 8;
         speedY = -3 << 8;
         movingRight = getX() >= level.getPlayer().getX();
@@ -272,16 +302,27 @@ public class Enemy {
     private void stomp() {
         Player player = level.getPlayer();
         level.play(SoundManager.STOMP);
-        state = State.STOMPED;
-        shellChain = 0;
         player.stompChain++;
         level.addScore(player.stompChain + player.stompTimer, this);
         player.stompTimer++;
+        player.bounce();
+        if (flying) {
+            loseWings();
+            return;
+        }
+        state = State.STOMPED;
+        shellChain = 0;
         timer = 0x10;
         if (type == Type.GOOMBA) {
             level.countKill();
         }
-        player.bounce();
+    }
+
+    private void loseWings() {
+        flying = false;
+        state = State.FALLING;
+        speedX = movingRight ? WALK_SPEED : -WALK_SPEED;
+        speedY = 0;
     }
 
     private void kick() {
@@ -390,12 +431,19 @@ public class Enemy {
             return;
         }
         if (state == State.WALKING || state == State.FALLING) {
-            Sprites.draw(g2, Sprites.get(step ? "koopa2" : "koopa1"), x, y, movingRight, false);
+            Sprites.draw(g2, sprite(step ? "koopa2" : "koopa1"), x, y, movingRight, false);
+            if (flying) {
+                Sprites.draw(g2, Sprites.get(step ? "ala2" : "ala1"), movingRight ? x - 2 : x + 8, y + 3, movingRight, false);
+            }
             return;
         }
         boolean wakingUp = isStomped() && timer < 5 && (frame & 8) != 0;
-        BufferedImage shell = Sprites.get(wakingUp ? "caparazon_patas" : "caparazon");
+        BufferedImage shell = sprite(wakingUp ? "caparazon_patas" : "caparazon");
         boolean upsideDown = isDefeated() || state == State.STUNNED || state == State.UPSIDE_DOWN;
         Sprites.draw(g2, shell, x, y + 8, false, upsideDown);
+    }
+
+    private BufferedImage sprite(String name) {
+        return staysOnPlatform ? Sprites.get(name, Sprites.PALETTE_GREEN, Sprites.PALETTE_RED) : Sprites.get(name);
     }
 }

@@ -97,7 +97,65 @@ test('al terminar el 1-1 sigue el 1-2 con lo ganado', () => {
     assert.equal(level.getStageName(), '1-2');
     assert.deepEqual([level.score, level.coins, level.time, level.player.status], [5000, 12, 400, Player.FIRE]);
     assert.ok(level.tiles.isUnderground());
+    assert.ok(level.hasNextStage());
+    level.startNextStage();
+    assert.equal(level.getStageName(), '1-3');
     assert.ok(!level.hasNextStage());
+});
+
+test('en el 1-3 los Koopas rojos no se caen de su plataforma', () => {
+    const level = newLevel();
+    level.stage = STAGES[2];
+    level.begin();
+    level.enemies = [new Enemy(level, Enemy.Type.KOOPA, 13 * 16, 0xb8, true)];
+    level.player.place(5 * 16, 0x40);
+    level.tiles.set(8, 13, '.'); // Isla de la columna 9 a la 15
+    for (let i = 0; i < 1500; i++) {
+        level.enemies[0].checkBlocks();
+        level.enemies[0].move();
+        assert.equal(level.enemies[0].getY(), 0xb8);
+    }
+});
+
+test('el Koopa con alas sube y baja en su lugar y al pisarlo sigue caminando', () => {
+    const level = levelAt(19);
+    const koopa = new Enemy(level, Enemy.Type.KOOPA, 25 * 16, 0x40, true, true);
+    level.enemies.push(koopa);
+    const heights = new Set();
+    for (let i = 0; i < 400; i++) {
+        hold(level, '', 1);
+        heights.add(koopa.getY());
+        assert.equal(koopa.getX(), 25 * 16);
+    }
+    assert.deepEqual([Math.min(...heights), Math.max(...heights)], [0x40, 0x80]);
+    level.player.place(25 * 16, koopa.getY() - 40);
+    while (koopa.flying) {
+        hold(level, '', 1);
+        assert.equal(level.mode, Mode.PLAYING);
+    }
+    level.player.place(20 * 16, 0x10);
+    hold(level, '', 60);
+    assert.ok(!koopa.isDefeated() && !koopa.isStomped());
+    assert.equal(koopa.getY(), 0xb8);
+    assert.notEqual(koopa.getX(), 25 * 16);
+});
+
+test('el 1-3 termina en la bandera y reaparece sobre piso', () => {
+    const level = newLevel();
+    level.stage = STAGES[2];
+    level.checkpointReached = true;
+    level.begin();
+    hold(level, '', 60);
+    assert.equal(level.mode, Mode.PLAYING);
+    assert.equal(level.player.getY(), Level.GROUND_Y);
+    level.cameraX = level.originalCamera = 135 * 16;
+    level.player.place(148 * 16, Level.GROUND_Y);
+    level.enemies = [];
+    level.nextSpawn = level.stage.spawns.length;
+    hold(level, 'R', 30);
+    hold(level, 'RA', 60);
+    hold(level, '', 3000);
+    assert.equal(level.mode, Mode.FINISHED);
 });
 
 test('en el 1-2 la sala vuelve al subsuelo y guarda el punto de control', () => {
@@ -130,14 +188,23 @@ test('el 1-2 sale afuera por el caño y termina en la bandera', () => {
     assert.equal(level.mode, Mode.FINISHED);
 });
 
-test('los enemigos del 1-2 aparecen en lugares libres y con piso', () => {
+test('los enemigos del 1-2 y del 1-3 aparecen en lugares libres y con piso', () => {
     const level = world12();
-    for (const [col, y] of level.stage.spawns) {
+    checkSpawns(level);
+    level.startNextStage();
+    checkSpawns(level);
+});
+
+function checkSpawns(level) {
+    for (const [col, y, , kind] of level.stage.spawns) {
+        if (kind === 3) {
+            continue; // Vuela
+        }
         const floor = (y + 24) / 16;
         assert.notEqual(level.tiles.at(col, floor), '.', `sin piso en ${col}`);
         assert.equal(level.tiles.at(col, floor - 1) + level.tiles.at(col, floor - 2), '..', `tapado en ${col}`);
     }
-});
+}
 
 test('se puede caminar por encima del techo y bajar al cuarto escondido', () => {
     const level = world12();

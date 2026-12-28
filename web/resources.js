@@ -4,14 +4,14 @@ const BASE = new URL('../src/res/', import.meta.url);
 
 const MAPS = STAGES.flatMap(stage => [stage.map, stage.bonusMap, stage.exitMap]).filter(name => name !== undefined);
 const SPRITES = [
-    'arbusto1', 'arbusto2', 'arbusto3', 'bandera', 'bandera_castillo', 'bola', 'cano_boca',
+    'ala1', 'ala2', 'arbusto1', 'arbusto2', 'arbusto3', 'bandera', 'bandera_castillo', 'bola', 'cano_boca',
     'cano_cuerpo', 'cano_lateral', 'caparazon', 'caparazon_patas', 'castillo', 'colina',
     'colina_chica', 'escalera', 'estrella', 'explosion1', 'explosion2', 'explosion3', 'flor',
     'goomba1', 'goomba2', 'goomba_aplastado', 'hongo', 'koopa1', 'koopa2', 'ladrillo', 'ladrillo_sub',
     'mario', 'mastil', 'moneda1', 'moneda2', 'moneda3', 'moneda_hud1', 'moneda_hud2', 'moneda_hud3',
     'moneda_salto1', 'moneda_salto2', 'moneda_salto3', 'moneda_salto4', 'nube1', 'nube2',
-    'nube3', 'pedazo', 'piso', 'piso_sub', 'pregunta1', 'pregunta2', 'pregunta3', 'usado',
-    'vida'
+    'nube3', 'pastocentro', 'pastoder', 'pastoizq', 'pedazo', 'piso', 'piso_sub', 'pregunta1', 'pregunta2', 'pregunta3', 'usado',
+    'tierra', 'vida'
 ];
 
 const maps = new Map();

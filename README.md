@@ -111,6 +111,7 @@ The objective is to control Mario through a level full of obstacles and enemies 
 
 - **World 1-1**: 212-column map with the layout of the original, plus the bonus room
 - **World 1-2**: Underground level with moving platforms, a bonus room, a hidden room with pipes to other worlds (not made yet) and an outdoor exit with the flag
+- **World 1-3**: Grass-topped islands over the void, with moving platforms, red Koopas that turn around at the edges and winged Koopas
 - **Horizontal scrolling**: Camera only moves forward
 - **Decorative elements**: Clouds, hills, bushes, castle
 - **End flag**: Visual level objective
@@ -150,7 +151,7 @@ The project follows an object-oriented architecture organized in packages:
 
 #### 📦 `tile` Package
 - **`TileManager.java`**: Tile and map system
-- **Maps**: `src/res/map01*.txt` (1-1) and `src/res/map02*.txt` (1-2), one character per tile
+- **Maps**: `src/res/map01*.txt` (1-1), `src/res/map02*.txt` (1-2) and `src/res/map03.txt` (1-3), one character per tile
 
 #### 🌐 Web version
 - **`index.html`** and **`web/`**: JavaScript port, without dependencies. Each game class has the same name as in Java and shares the sprites, maps and sounds in `src/res`

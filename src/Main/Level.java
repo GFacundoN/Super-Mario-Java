@@ -391,9 +391,9 @@ public class Level {
             int x = spawn[0] * 16;
             // Los grupos aparecen 48 px antes de su columna, como en el original
             int first = spawn[2] == 0 ? x : Math.max(x - 48, originalCamera + ORIGINAL_WIDTH - 1);
-            Enemy.Type type = spawn[3] == 1 ? Enemy.Type.KOOPA : Enemy.Type.GOOMBA;
+            Enemy.Type type = spawn[3] == 0 ? Enemy.Type.GOOMBA : Enemy.Type.KOOPA;
             for (int i = 0; i < Math.max(1, spawn[2]); i++) {
-                enemies.add(new Enemy(this, type, first + i * 24, spawn[1]));
+                enemies.add(new Enemy(this, type, first + i * 24, spawn[1], spawn[3] >= 2, spawn[3] == 3));
             }
         }
     }

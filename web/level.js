@@ -409,9 +409,9 @@ export class Level {
             const x = spawn[0] * 16;
             // Los grupos aparecen 48 px antes de su columna, como en el original
             const first = spawn[2] === 0 ? x : Math.max(x - 48, this.originalCamera + Level.ORIGINAL_WIDTH - 1);
-            const type = spawn[3] === 1 ? Enemy.Type.KOOPA : Enemy.Type.GOOMBA;
+            const type = spawn[3] === 0 ? Enemy.Type.GOOMBA : Enemy.Type.KOOPA;
             for (let i = 0; i < Math.max(1, spawn[2]); i++) {
-                this.enemies.push(new Enemy(this, type, first + i * 24, spawn[1]));
+                this.enemies.push(new Enemy(this, type, first + i * 24, spawn[1], spawn[3] >= 2, spawn[3] === 3));
             }
         }
     }
