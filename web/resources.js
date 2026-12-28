@@ -1,7 +1,8 @@
+import { STAGES } from './stage.js';
 /** Carga por adelantado las imágenes, los mapas y la fuente, que comparte con la versión de escritorio. */
 const BASE = new URL('../src/res/', import.meta.url);
 
-const MAPS = ['map01.txt', 'map01_bonus.txt'];
+const MAPS = STAGES.flatMap(stage => [stage.map, stage.bonusMap, stage.exitMap]).filter(name => name !== undefined);
 const SPRITES = [
     'arbusto1', 'arbusto2', 'arbusto3', 'bandera', 'bandera_castillo', 'bola', 'cano_boca',
     'cano_cuerpo', 'cano_lateral', 'caparazon', 'caparazon_patas', 'castillo', 'colina',

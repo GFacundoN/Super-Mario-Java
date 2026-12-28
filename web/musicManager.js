@@ -9,6 +9,8 @@ export class MusicManager {
     static GROUND_THEME_FAST = 'ground_fast';
     static STAR_THEME = 'star';
     static UNDERGROUND_THEME = 'underground';
+    static UNDERGROUND_THEME_FAST = 'underground_fast';
+    static NORMAL_THEME = { ground_fast: 'ground', underground_fast: 'underground' };
 
     static VOLUME = 10 ** (-10 / 20); // -10 dB
     static HURRY_SPEED = 1.3;
@@ -36,7 +38,6 @@ export class MusicManager {
         try {
             const buffer = await loadSound(GROUND_THEME_FILE);
             this.tracks.set(MusicManager.GROUND_THEME, buffer);
-            this.tracks.set(MusicManager.GROUND_THEME_FAST, buffer);
             // Si ya le tocaba sonar, empieza al terminar la descarga
             this.start();
         } catch (error) {
@@ -80,11 +81,11 @@ export class MusicManager {
     }
 
     get speed() {
-        return this.currentName === MusicManager.GROUND_THEME_FAST ? MusicManager.HURRY_SPEED : 1;
+        return this.currentName in MusicManager.NORMAL_THEME ? MusicManager.HURRY_SPEED : 1;
     }
 
     start() {
-        const buffer = this.tracks.get(this.currentName);
+        const buffer = this.tracks.get(MusicManager.NORMAL_THEME[this.currentName] ?? this.currentName);
         if (buffer === undefined || this.source !== null || this.paused) {
             return;
         }

@@ -15,6 +15,7 @@ public class MusicManager {
     public static final String GROUND_THEME_FAST = "ground_fast";
     public static final String STAR_THEME = "star";
     public static final String UNDERGROUND_THEME = "underground";
+    public static final String UNDERGROUND_THEME_FAST = "underground_fast";
 
     private static final float VOLUME_DB = -10.0f;
     private static final double HURRY_SPEED = 1.3;
@@ -26,32 +27,39 @@ public class MusicManager {
 
     public MusicManager() {
         loadGroundTheme();
-        loadOptional(STAR_THEME, "/res/sounds/star.wav", SoundSynth.starTheme());
-        loadOptional(UNDERGROUND_THEME, "/res/sounds/underground.wav", SoundSynth.undergroundTheme());
+        loadOptional(STAR_THEME, null, "/res/sounds/star.wav", SoundSynth.starTheme());
+        loadOptional(UNDERGROUND_THEME, UNDERGROUND_THEME_FAST, "/res/sounds/underground.wav",
+            SoundSynth.undergroundTheme());
     }
 
     private void loadGroundTheme() {
         try (AudioInputStream stream = open("/res/sounds/01.-Ground-Theme.wav")) {
             AudioFormat format = stream.getFormat();
             byte[] data = readAll(stream);
-            addTrack(GROUND_THEME, format, data);
-            addTrack(GROUND_THEME_FAST, format, speedUp(data, format.getFrameSize()));
+            addTracks(GROUND_THEME, GROUND_THEME_FAST, format, data);
         } catch (UnsupportedAudioFileException | IOException e) {
             System.err.println("⚠️ Error al cargar la música: " + e.getMessage());
         }
     }
 
     /** Usa el archivo si existe; si no, la melodía generada. */
-    private void loadOptional(String name, String path, byte[] fallback) {
+    private void loadOptional(String name, String fastName, String path, byte[] fallback) {
         if (getClass().getResource(path) == null) {
-            addTrack(name, SoundSynth.FORMAT, fallback);
+            addTracks(name, fastName, SoundSynth.FORMAT, fallback);
             return;
         }
         try (AudioInputStream stream = open(path)) {
-            addTrack(name, stream.getFormat(), readAll(stream));
+            addTracks(name, fastName, stream.getFormat(), readAll(stream));
         } catch (UnsupportedAudioFileException | IOException e) {
             System.err.println("⚠️ Error al cargar " + path + ": " + e.getMessage());
-            addTrack(name, SoundSynth.FORMAT, fallback);
+            addTracks(name, fastName, SoundSynth.FORMAT, fallback);
+        }
+    }
+
+    private void addTracks(String name, String fastName, AudioFormat format, byte[] data) {
+        addTrack(name, format, data);
+        if (fastName != null) {
+            addTrack(fastName, format, speedUp(data, format.getFrameSize()));
         }
     }
 

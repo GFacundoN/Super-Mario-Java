@@ -1,4 +1,5 @@
 import { Player } from './player.js';
+import { Platform } from './platform.js';
 import { Enemy } from './enemy.js';
 import { PowerUp } from './powerUp.js';
 import { Fireball } from './fireball.js';
@@ -9,6 +10,7 @@ import { FloatingScore } from './floatingScore.js';
 import { FlagPole } from './flagPole.js';
 import { Castle } from './castle.js';
 import { TileManager } from './tileManager.js';
+import { STAGES } from './stage.js';
 import { Input } from './input.js';
 import { SoundManager } from './soundManager.js';
 import { MusicManager } from './musicManager.js';
@@ -36,8 +38,11 @@ const Mode = Object.freeze({
     DEAD: 'DEAD'
 });
 
+/** Parte del mundo en la que está Mario. */
+const Area = Object.freeze({ MAIN: 'MAIN', BONUS: 'BONUS', EXIT: 'EXIT' });
+
 /**
- * Partida en el mundo 1-1. Trabaja en pixeles del original, con la vista
+ * Partida en curso, mundo por mundo (ver stage.js). Trabaja en pixeles del original, con la vista
  * ensanchada a 16:9, y avanza un cuadro por llamada a update().
  */
 export class Level {
@@ -51,14 +56,8 @@ export class Level {
 
     static GROUND_Y = 0xb0;
     static START_X = 40;
-    static MAX_CAMERA = 211 * 16 - Level.WIDTH;
-    static MAX_ORIGINAL_CAMERA = 211 * 16 - Level.ORIGINAL_WIDTH;
-    static CHECKPOINT_CAMERA = 80 * 16;
-    static BONUS_PIPE_COL = 57;
-    static EXIT_PIPE_CAMERA = 160 * 16;
-    static HIDDEN_BLOCK_COL = 64;
-    static FLAG_COL = 198;
-    static CASTLE_COL = 202;
+    static UNDERGROUND_START_Y = 0x30;
+    static PIPE_MARGIN = 3;
     static INTERVAL = 21;
     /** Lo que sigue sonando el conteo después del último punto. */
     static TICK_TAIL = 6;
@@ -66,19 +65,18 @@ export class Level {
     static CLEAR_MUSIC_FRAMES = 340;
     static HURRY_JINGLE_FRAMES = 170;
 
-    // {columna que lo activa, y inicial, cantidad (0 = uno solo en esa columna), 1 si es Koopa}
-    static SPAWNS = [
-        [22, 0xb8, 0, 0], [40, 0xb8, 0, 0], [54, 0xb8, 2, 0], [80, 0x38, 0, 0], [82, 0x38, 0, 0],
-        [100, 0xb8, 2, 0], [107, 0xb8, 0, 1], [117, 0xb8, 2, 0], [127, 0xb8, 2, 0], [131, 0xb8, 2, 0],
-        [177, 0xb8, 2, 0],
-    ];
-
     sounds = null;
     music = null;
 
+    /** Mundo que sigue; un caño puede cambiarlo. */
+    nextStage = 1;
+    stage = STAGES[0];
+    area = Area.MAIN;
+    checkpointReached = false;
     tiles = null;
     player = null;
     enemies = [];
+    platforms = [];
     fireballs = [null, null];
     powerUp = null;
     blockBumps = [];
@@ -97,7 +95,7 @@ export class Level {
     intervalCounter = 0;
     nextSpawn = 0;
     brickCoinTimer = 0;
-    brickCoinStarted = false;
+    brickCoinCol = -1;
     hidden1Up = true;
     clearFrames = 0;
     tickFrames = 0;
@@ -119,48 +117,88 @@ export class Level {
 
     /** Empieza el nivel, desde el punto de control si Mario murió después de él. */
     start() {
-        const start = this.originalCamera >= Level.CHECKPOINT_CAMERA && !this.tiles.isUnderground() ? Level.CHECKPOINT_CAMERA : 0;
+        this.player.status = Player.SMALL;
+        this.begin();
+    }
+
+    /** Pasa al mundo siguiente conservando puntaje, monedas, vidas y tamaño. */
+    startNextStage() {
+        this.stage = STAGES[this.nextStage++];
+        this.checkpointReached = false;
+        this.hidden1Up = true;
+        this.begin();
+    }
+
+    hasNextStage() {
+        return this.nextStage < STAGES.length;
+    }
+
+    getStageName() {
+        return this.stage.name;
+    }
+
+    begin() {
+        const start = this.checkpointReached ? this.stage.checkpointCol * 16 : 0;
         this.time = 400;
         this.timeCounter = 24;
-        this.player.status = Player.SMALL;
+        this.hurryFrames = 0;
         this.player.starTimer = 0;
         this.player.injuryTimer = 0;
-        this.loadOverworld(start);
-        this.player.place(start + Level.START_X, Level.GROUND_Y);
+        this.loadMain(start);
+        this.player.place(start + Level.START_X, this.stage.underground ? Level.UNDERGROUND_START_Y : Level.GROUND_Y);
         this.mode = Mode.PLAYING;
         this.modeFrames = 0;
     }
 
-    loadOverworld(camera) {
-        this.tiles = new TileManager('map01.txt', false);
+    loadMain(camera) {
+        this.area = Area.MAIN;
+        this.tiles = new TileManager(this.stage.map, this.stage.underground === true);
         if (!this.hidden1Up) {
-            this.tiles.set(Level.HIDDEN_BLOCK_COL, 8, TileManager.EMPTY);
+            this.tiles.set(this.stage.hiddenBlockCol, this.stage.hiddenBlockRow, TileManager.EMPTY);
         }
         this.clearObjects();
         this.cameraX = camera;
         this.originalCamera = camera;
+        this.checkpointReached ||= camera >= this.stage.checkpointCol * 16;
         this.scrollLocked = false;
-        this.flagPole = new FlagPole(Level.FLAG_COL);
-        this.castle = new Castle(this, Level.CASTLE_COL);
+        this.placeGoal(this.stage.exitMap === undefined);
+        this.platforms = (this.stage.platforms ?? []).map(([x, rising]) => new Platform(x, rising === 1));
+        const spawns = this.stage.spawns;
         // Los que quedaron antes del borde derecho original no vuelven a aparecer
-        while (this.nextSpawn < Level.SPAWNS.length && Level.SPAWNS[this.nextSpawn][0] * 16 < camera + Level.ORIGINAL_WIDTH - 1) {
+        while (this.nextSpawn < spawns.length && spawns[this.nextSpawn][0] * 16 < camera + Level.ORIGINAL_WIDTH - 1) {
             this.nextSpawn++;
         }
         this.spawnEnemies();
     }
 
     loadBonusRoom() {
-        this.tiles = new TileManager('map01_bonus.txt', true);
+        this.area = Area.BONUS;
+        this.tiles = new TileManager(this.stage.bonusMap, true);
         this.clearObjects();
         this.cameraX = Math.trunc((this.tiles.getColumns() * TileManager.SIZE - Level.WIDTH) / 2);
         this.scrollLocked = true;
-        this.flagPole = null;
-        this.castle = null;
+        this.placeGoal(false);
         this.player.place(24, 0x20);
+    }
+
+    loadExit() {
+        this.area = Area.EXIT;
+        this.tiles = new TileManager(this.stage.exitMap, false);
+        this.clearObjects();
+        this.cameraX = 0;
+        this.originalCamera = 0;
+        this.scrollLocked = false;
+        this.placeGoal(true);
+    }
+
+    placeGoal(present) {
+        this.flagPole = present ? new FlagPole(this.stage.flagCol) : null;
+        this.castle = present ? new Castle(this, this.stage.castleCol) : null;
     }
 
     clearObjects() {
         this.enemies = [];
+        this.platforms = [];
         this.fireballs[0] = null;
         this.fireballs[1] = null;
         this.powerUp = null;
@@ -170,7 +208,7 @@ export class Level {
         this.floatingScores = [];
         this.nextSpawn = 0;
         this.brickCoinTimer = 0;
-        this.brickCoinStarted = false;
+        this.brickCoinCol = -1;
     }
 
     // ------------------------------------------------------------- por cuadro
@@ -228,7 +266,9 @@ export class Level {
     updatePlayer(input) {
         switch (this.mode) {
             case Mode.PLAYING:
+                this.platforms.forEach(platform => platform.update());
                 this.player.update(input);
+                this.platforms.forEach(platform => this.player.landOn(platform));
                 if (this.player.getY() >= 256) {
                     this.setMode(Mode.FALLEN);
                     this.loseMusic();
@@ -253,8 +293,13 @@ export class Level {
             case Mode.PIPE_DOWN:
                 this.player.moveY(1);
                 if (this.modeFrames >= 0x30) {
-                    this.loadBonusRoom();
-                    this.setMode(Mode.ROOM_ENTRY);
+                    const warp = this.stage.warps?.[this.player.getX() >> 4];
+                    if (warp !== undefined) {
+                        this.warpTo(warp);
+                    } else {
+                        this.loadBonusRoom();
+                        this.setMode(Mode.ROOM_ENTRY);
+                    }
                 }
                 break;
             case Mode.ROOM_ENTRY:
@@ -266,7 +311,7 @@ export class Level {
             case Mode.PIPE_SIDE:
                 this.player.updateSidePipe();
                 if (this.modeFrames >= 0xa0) {
-                    this.leaveBonusRoom();
+                    this.leaveSidePipe();
                 }
                 break;
             case Mode.PIPE_UP:
@@ -354,12 +399,13 @@ export class Level {
 
     /** Los enemigos aparecen caminando justo antes de entrar en la vista. */
     spawnEnemies() {
-        if (this.tiles.isUnderground()) {
+        if (this.area !== Area.MAIN) {
             return;
         }
+        const spawns = this.stage.spawns;
         const viewRight = this.cameraX + Level.WIDTH - 1;
-        while (this.nextSpawn < Level.SPAWNS.length && Level.SPAWNS[this.nextSpawn][0] * 16 <= (viewRight + 48 & ~15)) {
-            const spawn = Level.SPAWNS[this.nextSpawn++];
+        while (this.nextSpawn < spawns.length && spawns[this.nextSpawn][0] * 16 <= (viewRight + 48 & ~15)) {
+            const spawn = spawns[this.nextSpawn++];
             const x = spawn[0] * 16;
             // Los grupos aparecen 48 px antes de su columna, como en el original
             const first = spawn[2] === 0 ? x : Math.max(x - 48, this.originalCamera + Level.ORIGINAL_WIDTH - 1);
@@ -430,7 +476,7 @@ export class Level {
         if (this.player.starTimer >= 4) {
             this.music.playMusic(MusicManager.STAR_THEME);
         } else if (this.tiles.isUnderground()) {
-            this.music.playMusic(MusicManager.UNDERGROUND_THEME);
+            this.music.playMusic(this.time <= 100 ? MusicManager.UNDERGROUND_THEME_FAST : MusicManager.UNDERGROUND_THEME);
         } else {
             this.music.playMusic(this.time <= 100 ? MusicManager.GROUND_THEME_FAST : MusicManager.GROUND_THEME);
         }
@@ -469,8 +515,8 @@ export class Level {
                 this.popCoin(x, y);
                 break;
             case TileManager.BRICK_COINS:
-                if (!this.brickCoinStarted) {
-                    this.brickCoinStarted = true;
+                if (this.brickCoinCol !== col) {
+                    this.brickCoinCol = col;
                     this.brickCoinTimer = 11;
                 }
                 if (this.brickCoinTimer > 0) {
@@ -602,7 +648,7 @@ export class Level {
     }
 
     enterPipe(col) {
-        if (this.mode === Mode.PLAYING && col === Level.BONUS_PIPE_COL && !this.tiles.isUnderground()) {
+        if (this.mode === Mode.PLAYING && this.area === Area.MAIN && (col === this.stage.bonusPipeCol || this.stage.warps?.[col] !== undefined)) {
             this.player.behind = true;
             this.play(SoundManager.PIPE_POWER_DOWN);
             this.setMode(Mode.PIPE_DOWN);
@@ -617,9 +663,33 @@ export class Level {
         }
     }
 
-    leaveBonusRoom() {
-        this.loadOverworld(Level.EXIT_PIPE_CAMERA);
-        this.player.place(Level.EXIT_PIPE_CAMERA + 56, 0xf0);
+    leaveSidePipe() {
+        if (this.area === Area.BONUS) {
+            this.loadMain((this.stage.returnPipeCol - Level.PIPE_MARGIN) * 16);
+            this.climbOut(this.stage.returnPipeCol);
+        } else {
+            this.goOutside();
+        }
+    }
+
+    warpTo(name) {
+        const index = STAGES.findIndex(stage => stage.name === name);
+        if (index < 0) {
+            this.goOutside();
+            return;
+        }
+        this.nextStage = index;
+        this.music.stopMusic();
+        this.setMode(Mode.FINISHED);
+    }
+
+    goOutside() {
+        this.loadExit();
+        this.climbOut(this.stage.exitPipeCol);
+    }
+
+    climbOut(pipeCol) {
+        this.player.place(pipeCol * 16 + 8, 0xf0);
         this.player.behind = true;
         this.setMode(Mode.PIPE_UP);
     }
@@ -640,10 +710,15 @@ export class Level {
 
     /** Avanza la vista y, por separado, la cámara que tendría la pantalla original. */
     scroll(pixels, previousX) {
-        this.cameraX = Math.min(Level.MAX_CAMERA, this.cameraX + Level.scrollAmount(pixels, previousX - this.cameraX - Level.EXTRA));
-        this.originalCamera = Math.min(Level.MAX_ORIGINAL_CAMERA,
+        const lastColumn = (this.tiles.getColumns() - 1) * TileManager.SIZE;
+        this.cameraX = Math.min(lastColumn - Level.WIDTH, this.cameraX + Level.scrollAmount(pixels, previousX - this.cameraX - Level.EXTRA));
+        this.originalCamera = Math.min(lastColumn - Level.ORIGINAL_WIDTH,
             this.originalCamera + Level.scrollAmount(pixels, previousX - this.originalCamera));
-        if (this.hidden1Up && this.originalCamera + Level.ORIGINAL_WIDTH > Level.HIDDEN_BLOCK_COL * 16) {
+        if (this.area !== Area.MAIN) {
+            return;
+        }
+        this.checkpointReached ||= this.originalCamera >= this.stage.checkpointCol * 16;
+        if (this.hidden1Up && this.originalCamera + Level.ORIGINAL_WIDTH > this.stage.hiddenBlockCol * 16) {
             this.hidden1Up = false;
         }
     }
@@ -698,6 +773,9 @@ export class Level {
         }
         if (this.powerUp !== null && !this.powerUp.isRising()) {
             this.powerUp.draw(ctx, this.cameraX);
+        }
+        for (const platform of this.platforms) {
+            platform.draw(ctx, this.cameraX);
         }
         for (const enemy of this.enemies) {
             enemy.draw(ctx, this.cameraX);

@@ -110,6 +110,7 @@ The objective is to control Mario through a level full of obstacles and enemies 
 ### 🗺️ Level Design
 
 - **World 1-1**: 212-column map with the layout of the original, plus the bonus room
+- **World 1-2**: Underground level with moving platforms, a bonus room, a hidden room with pipes to other worlds (not made yet) and an outdoor exit with the flag
 - **Horizontal scrolling**: Camera only moves forward
 - **Decorative elements**: Clouds, hills, bushes, castle
 - **End flag**: Visual level objective
@@ -125,6 +126,7 @@ The project follows an object-oriented architecture organized in packages:
 - **`Main.java`**: Application entry point
 - **`GamePanel.java`**: Main game panel, handles game loop, screens and HUD
 - **`Level.java`**: Level state: camera, enemies, blocks, score and ending
+- **`Stage.java`**: Data of each world: maps, enemies and pipes
 - **`Input.java`**: Buttons read on each frame
 - **`Sprites.java`**: Sprite loading and color palettes
 - **`Menu.java`**: Main menu system
@@ -142,12 +144,13 @@ The project follows an object-oriented architecture organized in packages:
 - **`CoinAnimation.java`**: Coin animation
 - **`FloatingScore.java`**: Points that rise on screen
 - **`BlockBump.java`**: Hit block animation
+- **`Platform.java`**: Platforms that move up and down
 - **`FlagPole.java`**: End level flag
 - **`Castle.java`**: Goal castle
 
 #### 📦 `tile` Package
 - **`TileManager.java`**: Tile and map system
-- **Maps**: `src/res/map01.txt` and `src/res/map01_bonus.txt`, one character per tile
+- **Maps**: `src/res/map01*.txt` (1-1) and `src/res/map02*.txt` (1-2), one character per tile
 
 #### 🌐 Web version
 - **`index.html`** and **`web/`**: JavaScript port, without dependencies. Each game class has the same name as in Java and shares the sprites, maps and sounds in `src/res`

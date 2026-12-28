@@ -79,7 +79,12 @@ export class Game {
                 this.continueOrEnd();
             }
         } else if (this.level.getMode() === Level.Mode.FINISHED) {
-            this.show(Screen.VICTORY);
+            if (this.level.hasNextStage()) {
+                this.level.startNextStage();
+                this.show(Screen.LIVES);
+            } else {
+                this.show(Screen.VICTORY);
+            }
         }
     }
 
@@ -189,7 +194,7 @@ export class Game {
         this.drawHud(ctx);
         switch (this.screen) {
             case Screen.LIVES:
-                drawCentered(ctx, 'WORLD 1-1', 88);
+                drawCentered(ctx, 'WORLD ' + this.level.getStageName(), 88);
                 Sprites.drawPart(ctx, Sprites.get('mario'), 0, 48, 16, 16, Level.EXTRA + 96, 105);
                 drawString(ctx, '×', Level.EXTRA + 120, 120);
                 drawString(ctx, String(this.level.getLives()).padStart(2), Level.EXTRA + 136, 120);
@@ -217,7 +222,7 @@ export class Game {
         ctx.drawImage(Sprites.get('moneda_hud' + TileManager.glow(level.getFrame())), 144, 24);
         drawString(ctx, '×' + String(level.getCoins()).padStart(2, '0'), 152, 32);
         drawString(ctx, 'WORLD', 248, 24);
-        drawString(ctx, '1-1', 256, 32);
+        drawString(ctx, this.level.getStageName(), 256, 32);
         drawString(ctx, 'TIME', 355, 24);
         if (this.screen === Screen.PLAYING) {
             drawString(ctx, String(level.getTime()).padStart(3, '0'), 363, 32);

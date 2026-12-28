@@ -47,7 +47,7 @@ export function levelAt(col) {
     const camera = Math.max(0, col * 16 - 200);
     level.cameraX = camera;
     level.originalCamera = camera;
-    level.nextSpawn = Level.SPAWNS.length;
+    level.nextSpawn = level.stage.spawns.length;
     level.enemies = [];
     level.player.place(col * 16, Level.GROUND_Y);
     return level;

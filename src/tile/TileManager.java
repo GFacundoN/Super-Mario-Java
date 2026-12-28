@@ -31,6 +31,7 @@ public class TileManager {
     public static final char HIDDEN_1UP = 'H';
     public static final char USED = 'U';
     public static final char STAIR = 'X';
+    public static final char WALL = 'W';
     public static final char PIPE_TOP_LEFT = '[';
     public static final char PIPE_TOP_RIGHT = ']';
     public static final char PIPE_LEFT = '(';
@@ -174,6 +175,7 @@ public class TileManager {
                 image = Sprites.get(underground ? "piso_sub" : "piso");
                 break;
             case BRICK:
+            case WALL:
             case BRICK_COINS:
             case BRICK_STAR:
                 image = Sprites.get(underground ? "ladrillo_sub" : "ladrillo");

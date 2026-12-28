@@ -108,6 +108,7 @@ El objetivo es controlar a Mario a través de un nivel lleno de obstáculos y en
 ### 🗺️ Diseño de Nivel
 
 - **Mundo 1-1**: Mapa de 212 columnas con la distribución del original, más la sala subterránea
+- **Mundo 1-2**: Nivel subterráneo con plataformas móviles, sala secreta, un cuarto escondido con caños a otros mundos (todavía sin hacer) y salida al exterior con la bandera
 - **Scroll horizontal**: Cámara que sólo avanza
 - **Elementos decorativos**: Nubes, colinas, arbustos, castillo
 - **Bandera al final**: Objetivo visual del nivel
@@ -123,6 +124,7 @@ El proyecto sigue una arquitectura orientada a objetos organizada en paquetes:
 - **`Main.java`**: Punto de entrada de la aplicación
 - **`GamePanel.java`**: Panel principal del juego, maneja el game loop, las pantallas y el marcador
 - **`Level.java`**: Estado del nivel: cámara, enemigos, bloques, puntaje y final
+- **`Stage.java`**: Datos de cada mundo: mapas, enemigos y caños
 - **`Input.java`**: Botones leídos en cada cuadro
 - **`Sprites.java`**: Carga de sprites y paletas de colores
 - **`Menu.java`**: Sistema de menú principal
@@ -140,12 +142,13 @@ El proyecto sigue una arquitectura orientada a objetos organizada en paquetes:
 - **`CoinAnimation.java`**: Animación de monedas
 - **`FloatingScore.java`**: Puntos que suben por la pantalla
 - **`BlockBump.java`**: Animación de bloques golpeados
+- **`Platform.java`**: Plataformas que suben y bajan
 - **`FlagPole.java`**: Bandera del final del nivel
 - **`Castle.java`**: Castillo objetivo
 
 #### 📦 Paquete `tile`
 - **`TileManager.java`**: Sistema de tiles y mapas
-- **Mapas**: `src/res/map01.txt` y `src/res/map01_bonus.txt`, un carácter por bloque
+- **Mapas**: `src/res/map01*.txt` (1-1) y `src/res/map02*.txt` (1-2), un carácter por bloque
 
 #### 🌐 Versión web
 - **`index.html`** y **`web/`**: Versión en JavaScript, sin dependencias. Cada clase del juego se llama igual que en Java y comparte los sprites, mapas y sonidos de `src/res`

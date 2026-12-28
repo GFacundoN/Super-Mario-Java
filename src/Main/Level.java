@@ -8,6 +8,7 @@ import Entity.Enemy;
 import Entity.Fireball;
 import Entity.FlagPole;
 import Entity.FloatingScore;
+import Entity.Platform;
 import Entity.Player;
 import Entity.PowerUp;
 import tile.TileManager;
@@ -36,14 +37,8 @@ public class Level {
 
     private static final int GROUND_Y = 0xb0;
     private static final int START_X = 40;
-    private static final int MAX_CAMERA = 211 * 16 - WIDTH;
-    private static final int MAX_ORIGINAL_CAMERA = 211 * 16 - ORIGINAL_WIDTH;
-    private static final int CHECKPOINT_CAMERA = 80 * 16;
-    private static final int BONUS_PIPE_COL = 57;
-    private static final int EXIT_PIPE_CAMERA = 160 * 16;
-    private static final int HIDDEN_BLOCK_COL = 64;
-    private static final int FLAG_COL = 198;
-    private static final int CASTLE_COL = 202;
+    private static final int UNDERGROUND_START_Y = 0x30;
+    private static final int PIPE_MARGIN = 3;
     private static final int INTERVAL = 21;
     /** Lo que sigue sonando el conteo después del último punto. */
     private static final int TICK_TAIL = 6;
@@ -51,19 +46,19 @@ public class Level {
     private static final int CLEAR_MUSIC_FRAMES = 340;
     private static final int HURRY_JINGLE_FRAMES = 170;
 
-    // {columna que lo activa, y inicial, cantidad (0 = uno solo en esa columna), 1 si es Koopa}
-    private static final int[][] SPAWNS = {
-        {22, 0xb8, 0, 0}, {40, 0xb8, 0, 0}, {54, 0xb8, 2, 0}, {80, 0x38, 0, 0}, {82, 0x38, 0, 0},
-        {100, 0xb8, 2, 0}, {107, 0xb8, 0, 1}, {117, 0xb8, 2, 0}, {127, 0xb8, 2, 0}, {131, 0xb8, 2, 0},
-        {177, 0xb8, 2, 0},
-    };
+    private enum Area { MAIN, BONUS, EXIT }
 
     private final SoundManager sounds;
     private final MusicManager music;
 
+    private int nextStage = 1;
+    private Stage stage = Stage.ALL[0];
+    private Area area = Area.MAIN;
+    private boolean checkpointReached;
     private TileManager tiles;
     private final Player player;
     private final List<Enemy> enemies = new ArrayList<>();
+    private final List<Platform> platforms = new ArrayList<>();
     private final Fireball[] fireballs = new Fireball[2];
     private PowerUp powerUp;
     private final List<BlockBump> blockBumps = new ArrayList<>();
@@ -82,7 +77,7 @@ public class Level {
     private int intervalCounter;
     private int nextSpawn;
     private int brickCoinTimer;
-    private boolean brickCoinStarted;
+    private int brickCoinCol = -1;
     private boolean hidden1Up = true;
     private int clearFrames;
     private int tickFrames;
@@ -104,48 +99,89 @@ public class Level {
 
     /** Empieza el nivel, desde el punto de control si Mario murió después de él. */
     public void start() {
-        int start = originalCamera >= CHECKPOINT_CAMERA && !tiles.isUnderground() ? CHECKPOINT_CAMERA : 0;
+        player.status = Player.SMALL;
+        begin();
+    }
+
+    /** Pasa al mundo siguiente conservando puntaje, monedas, vidas y tamaño. */
+    public void startNextStage() {
+        stage = Stage.ALL[nextStage++];
+        checkpointReached = false;
+        hidden1Up = true;
+        begin();
+    }
+
+    public boolean hasNextStage() {
+        return nextStage < Stage.ALL.length;
+    }
+
+    public String getStageName() {
+        return stage.name;
+    }
+
+    private void begin() {
+        int start = checkpointReached ? stage.checkpointCol * 16 : 0;
         time = 400;
         timeCounter = 24;
-        player.status = Player.SMALL;
+        hurryFrames = 0;
         player.starTimer = 0;
         player.injuryTimer = 0;
-        loadOverworld(start);
-        player.place(start + START_X, GROUND_Y);
+        loadMain(start);
+        player.place(start + START_X, stage.underground ? UNDERGROUND_START_Y : GROUND_Y);
         mode = Mode.PLAYING;
         modeFrames = 0;
     }
 
-    private void loadOverworld(int camera) {
-        tiles = new TileManager("/res/map01.txt", false);
+    private void loadMain(int camera) {
+        area = Area.MAIN;
+        tiles = new TileManager(stage.map, stage.underground);
         if (!hidden1Up) {
-            tiles.set(HIDDEN_BLOCK_COL, 8, TileManager.EMPTY);
+            tiles.set(stage.hiddenBlockCol, stage.hiddenBlockRow, TileManager.EMPTY);
         }
         clearObjects();
         cameraX = camera;
         originalCamera = camera;
+        checkpointReached |= camera >= stage.checkpointCol * 16;
         scrollLocked = false;
-        flagPole = new FlagPole(FLAG_COL);
-        castle = new Castle(this, CASTLE_COL);
+        placeGoal(stage.exitMap == null);
+        for (int[] platform : stage.platforms) {
+            platforms.add(new Platform(platform[0], platform[1] == 1));
+        }
         // Los que quedaron antes del borde derecho original no vuelven a aparecer
-        while (nextSpawn < SPAWNS.length && SPAWNS[nextSpawn][0] * 16 < camera + ORIGINAL_WIDTH - 1) {
+        while (nextSpawn < stage.spawns.length && stage.spawns[nextSpawn][0] * 16 < camera + ORIGINAL_WIDTH - 1) {
             nextSpawn++;
         }
         spawnEnemies();
     }
 
     private void loadBonusRoom() {
-        tiles = new TileManager("/res/map01_bonus.txt", true);
+        area = Area.BONUS;
+        tiles = new TileManager(stage.bonusMap, true);
         clearObjects();
         cameraX = (tiles.getColumns() * TileManager.SIZE - WIDTH) / 2;
         scrollLocked = true;
-        flagPole = null;
-        castle = null;
+        placeGoal(false);
         player.place(24, 0x20);
+    }
+
+    private void loadExit() {
+        area = Area.EXIT;
+        tiles = new TileManager(stage.exitMap, false);
+        clearObjects();
+        cameraX = 0;
+        originalCamera = 0;
+        scrollLocked = false;
+        placeGoal(true);
+    }
+
+    private void placeGoal(boolean present) {
+        flagPole = present ? new FlagPole(stage.flagCol) : null;
+        castle = present ? new Castle(this, stage.castleCol) : null;
     }
 
     private void clearObjects() {
         enemies.clear();
+        platforms.clear();
         fireballs[0] = null;
         fireballs[1] = null;
         powerUp = null;
@@ -155,7 +191,7 @@ public class Level {
         floatingScores.clear();
         nextSpawn = 0;
         brickCoinTimer = 0;
-        brickCoinStarted = false;
+        brickCoinCol = -1;
     }
 
     // ------------------------------------------------------------- por cuadro
@@ -213,7 +249,9 @@ public class Level {
     private void updatePlayer(Input input) {
         switch (mode) {
             case PLAYING:
+                platforms.forEach(Platform::update);
                 player.update(input);
+                platforms.forEach(player::landOn);
                 if (player.getY() >= 256) {
                     setMode(Mode.FALLEN);
                     loseMusic();
@@ -238,8 +276,13 @@ public class Level {
             case PIPE_DOWN:
                 player.moveY(1);
                 if (modeFrames >= 0x30) {
-                    loadBonusRoom();
-                    setMode(Mode.ROOM_ENTRY);
+                    String warp = stage.warpAt(player.getX() >> 4);
+                    if (warp != null) {
+                        warpTo(warp);
+                    } else {
+                        loadBonusRoom();
+                        setMode(Mode.ROOM_ENTRY);
+                    }
                 }
                 break;
             case ROOM_ENTRY:
@@ -251,7 +294,7 @@ public class Level {
             case PIPE_SIDE:
                 player.updateSidePipe();
                 if (modeFrames >= 0xa0) {
-                    leaveBonusRoom();
+                    leaveSidePipe();
                 }
                 break;
             case PIPE_UP:
@@ -339,12 +382,12 @@ public class Level {
 
     /** Los enemigos aparecen caminando justo antes de entrar en la vista. */
     private void spawnEnemies() {
-        if (tiles.isUnderground()) {
+        if (area != Area.MAIN) {
             return;
         }
         int viewRight = cameraX + WIDTH - 1;
-        while (nextSpawn < SPAWNS.length && SPAWNS[nextSpawn][0] * 16 <= (viewRight + 48 & ~15)) {
-            int[] spawn = SPAWNS[nextSpawn++];
+        while (nextSpawn < stage.spawns.length && stage.spawns[nextSpawn][0] * 16 <= (viewRight + 48 & ~15)) {
+            int[] spawn = stage.spawns[nextSpawn++];
             int x = spawn[0] * 16;
             // Los grupos aparecen 48 px antes de su columna, como en el original
             int first = spawn[2] == 0 ? x : Math.max(x - 48, originalCamera + ORIGINAL_WIDTH - 1);
@@ -415,7 +458,7 @@ public class Level {
         if (player.starTimer >= 4) {
             music.playMusic(MusicManager.STAR_THEME);
         } else if (tiles.isUnderground()) {
-            music.playMusic(MusicManager.UNDERGROUND_THEME);
+            music.playMusic(time <= 100 ? MusicManager.UNDERGROUND_THEME_FAST : MusicManager.UNDERGROUND_THEME);
         } else {
             music.playMusic(time <= 100 ? MusicManager.GROUND_THEME_FAST : MusicManager.GROUND_THEME);
         }
@@ -454,8 +497,8 @@ public class Level {
                 popCoin(x, y);
                 break;
             case TileManager.BRICK_COINS:
-                if (!brickCoinStarted) {
-                    brickCoinStarted = true;
+                if (brickCoinCol != col) {
+                    brickCoinCol = col;
                     brickCoinTimer = 11;
                 }
                 if (brickCoinTimer > 0) {
@@ -603,7 +646,7 @@ public class Level {
     }
 
     public void enterPipe(int col) {
-        if (mode == Mode.PLAYING && col == BONUS_PIPE_COL && !tiles.isUnderground()) {
+        if (mode == Mode.PLAYING && area == Area.MAIN && (col == stage.bonusPipeCol || stage.warpAt(col) != null)) {
             player.behind = true;
             play(SoundManager.PIPE_POWER_DOWN);
             setMode(Mode.PIPE_DOWN);
@@ -618,9 +661,34 @@ public class Level {
         }
     }
 
-    private void leaveBonusRoom() {
-        loadOverworld(EXIT_PIPE_CAMERA);
-        player.place(EXIT_PIPE_CAMERA + 56, 0xf0);
+    private void leaveSidePipe() {
+        if (area == Area.BONUS) {
+            loadMain((stage.returnPipeCol - PIPE_MARGIN) * 16);
+            climbOut(stage.returnPipeCol);
+        } else {
+            goOutside();
+        }
+    }
+
+    /** Termina este mundo y pasa al indicado; si todavía no existe, sale afuera. */
+    private void warpTo(String name) {
+        int index = Stage.indexOf(name);
+        if (index < 0) {
+            goOutside();
+            return;
+        }
+        nextStage = index;
+        music.stopMusic();
+        setMode(Mode.FINISHED);
+    }
+
+    private void goOutside() {
+        loadExit();
+        climbOut(stage.exitPipeCol);
+    }
+
+    private void climbOut(int pipeCol) {
+        player.place(pipeCol * 16 + 8, 0xf0);
         player.behind = true;
         setMode(Mode.PIPE_UP);
     }
@@ -641,10 +709,15 @@ public class Level {
 
     /** Avanza la vista y, por separado, la cámara que tendría la pantalla original. */
     public void scroll(int pixels, int previousX) {
-        cameraX = Math.min(MAX_CAMERA, cameraX + scrollAmount(pixels, previousX - cameraX - EXTRA));
-        originalCamera = Math.min(MAX_ORIGINAL_CAMERA,
+        int lastColumn = (tiles.getColumns() - 1) * TileManager.SIZE;
+        cameraX = Math.min(lastColumn - WIDTH, cameraX + scrollAmount(pixels, previousX - cameraX - EXTRA));
+        originalCamera = Math.min(lastColumn - ORIGINAL_WIDTH,
             originalCamera + scrollAmount(pixels, previousX - originalCamera));
-        if (hidden1Up && originalCamera + ORIGINAL_WIDTH > HIDDEN_BLOCK_COL * 16) {
+        if (area != Area.MAIN) {
+            return;
+        }
+        checkpointReached |= originalCamera >= stage.checkpointCol * 16;
+        if (hidden1Up && originalCamera + ORIGINAL_WIDTH > stage.hiddenBlockCol * 16) {
             hidden1Up = false;
         }
     }
@@ -699,6 +772,9 @@ public class Level {
         }
         if (powerUp != null && !powerUp.isRising()) {
             powerUp.draw(g2, cameraX);
+        }
+        for (Platform platform : platforms) {
+            platform.draw(g2, cameraX);
         }
         for (Enemy enemy : enemies) {
             enemy.draw(g2, cameraX);

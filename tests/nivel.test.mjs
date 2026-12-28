@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Enemy, FakeSounds, Input, Level, Player, PowerUp, hold, levelAt, newLevel } from './entorno.mjs';
 
+import { STAGES } from '../web/stage.js';
+
 const { Mode } = Level;
 
 test('velocidades al caminar y al correr', () => {
@@ -77,6 +79,126 @@ test('la bandera termina el nivel', () => {
     assert.equal(level.mode, Mode.FINISHED);
 });
 
+function world12() {
+    const level = newLevel();
+    level.startNextStage();
+    level.nextSpawn = level.stage.spawns.length;
+    level.enemies = [];
+    return level;
+}
+
+test('al terminar el 1-1 sigue el 1-2 con lo ganado', () => {
+    const level = newLevel();
+    level.score = 5000;
+    level.coins = 12;
+    level.player.status = Player.FIRE;
+    assert.ok(level.hasNextStage());
+    level.startNextStage();
+    assert.equal(level.getStageName(), '1-2');
+    assert.deepEqual([level.score, level.coins, level.time, level.player.status], [5000, 12, 400, Player.FIRE]);
+    assert.ok(level.tiles.isUnderground());
+    assert.ok(!level.hasNextStage());
+});
+
+test('en el 1-2 la sala vuelve al subsuelo y guarda el punto de control', () => {
+    const level = world12();
+    level.cameraX = level.originalCamera = 95 * 16;
+    level.player.place(103 * 16 + 8, 0x70);
+    hold(level, '', 10);
+    hold(level, 'D', 130);
+    assert.equal(level.area, 'BONUS');
+    level.player.place(11 * 16, Level.GROUND_Y);
+    hold(level, 'R', 260);
+    assert.equal(level.area, 'MAIN');
+    assert.ok(level.tiles.isUnderground());
+    level.start();
+    assert.equal(level.cameraX, level.stage.checkpointCol * 16);
+});
+
+test('el 1-2 sale afuera por el caño y termina en la bandera', () => {
+    const level = world12();
+    level.cameraX = level.originalCamera = 140 * 16;
+    level.player.place(163 * 16, 0x80);
+    hold(level, 'R', 300);
+    assert.equal(level.area, 'EXIT');
+    assert.ok(!level.tiles.isUnderground());
+    level.cameraX = level.originalCamera = 5 * 16;
+    level.player.place(20 * 16, Level.GROUND_Y);
+    hold(level, 'R', 30);
+    hold(level, 'RA', 60);
+    hold(level, '', 3000);
+    assert.equal(level.mode, Mode.FINISHED);
+});
+
+test('los enemigos del 1-2 aparecen en lugares libres y con piso', () => {
+    const level = world12();
+    for (const [col, y] of level.stage.spawns) {
+        const floor = (y + 24) / 16;
+        assert.notEqual(level.tiles.at(col, floor), '.', `sin piso en ${col}`);
+        assert.equal(level.tiles.at(col, floor - 1) + level.tiles.at(col, floor - 2), '..', `tapado en ${col}`);
+    }
+});
+
+test('se puede caminar por encima del techo y bajar al cuarto escondido', () => {
+    const level = world12();
+    level.cameraX = level.originalCamera = 158 * 16;
+    level.player.place(163 * 16, 0);
+    hold(level, 'R', 60);
+    assert.equal(level.player.getY(), 0);
+    for (let i = 0; i < 400 && level.player.getY() < 0x50; i++) {
+        hold(level, 'R', 1);
+    }
+    hold(level, '', 60);
+    assert.ok(level.player.getX() >= 177 * 16 && level.player.getY() >= 0x80);
+    level.player.place(182 * 16 + 8, 0x80);
+    hold(level, '', 5);
+    hold(level, 'D', 120);
+    assert.equal(level.area, 'EXIT');
+});
+
+test('cada caño del cuarto escondido lleva a su mundo cuando existe', () => {
+    for (const [col, name] of [[178, '4-1'], [182, '3-1'], [186, '2-1']]) {
+        STAGES.push({ ...STAGES[0], name }); // Mundo de prueba
+        try {
+            const level = world12();
+            level.cameraX = level.originalCamera = 164 * 16;
+            level.player.place(col * 16 + 8, 0x80);
+            hold(level, '', 5);
+            hold(level, 'D', 60);
+            assert.equal(level.mode, Mode.FINISHED);
+            assert.ok(level.hasNextStage());
+            level.startNextStage();
+            assert.equal(level.getStageName(), name);
+        } finally {
+            STAGES.pop();
+        }
+    }
+});
+
+test('cada ladrillo de monedas del 1-2 tiene su propio tiempo', () => {
+    const level = world12();
+    const bricks = level.tiles.map.flatMap((row, i) => row.flatMap((tile, col) => tile === 'C' ? [[col, i + 2]] : []));
+    for (const [col, row] of bricks) {
+        level.brickCoinTimer = 0; // Se agotó el del ladrillo anterior
+        level.hitBlock(col, row);
+        assert.equal(level.blockBumps.at(-1).tile, 'C');
+    }
+});
+
+test('la plataforma lleva a Mario y desde arriba se llega al techo', () => {
+    const level = world12();
+    level.cameraX = level.originalCamera = 130 * 16;
+    const platform = level.platforms[0];
+    level.player.place(platform.x + 4, platform.y - 32);
+    const start = level.player.getY();
+    hold(level, '', 135);
+    assert.equal(level.player.getY(), platform.y - 32);
+    assert.ok(level.player.getY() < start - 100);
+    hold(level, 'LA', 45);
+    hold(level, '', 40);
+    assert.equal(level.player.getY(), 0);
+});
+
 test('la pausa corta el sonido del conteo y al seguir vuelve', () => {
     const sounds = new FakeSounds();
     const level = newLevel(sounds);
@@ -111,7 +233,7 @@ test('partidas al azar: sin errores, trabas ni valores rotos', () => {
             same = level.mode === before ? same + 1 : 0;
             assert.ok(level.mode === Mode.PLAYING || same < 1500, `trabado en ${level.mode}`);
             assert.ok(Number.isInteger(level.player.posX) && Number.isInteger(level.player.posY));
-            assert.ok(level.time >= 0 && level.cameraX <= Level.MAX_CAMERA);
+            assert.ok(level.time >= 0 && level.cameraX <= 211 * 16 - Level.WIDTH);
             if (level.mode === Mode.DEAD && level.lives > 0) {
                 level.start();
             }

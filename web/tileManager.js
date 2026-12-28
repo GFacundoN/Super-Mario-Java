@@ -19,6 +19,7 @@ export class TileManager {
     static HIDDEN_1UP = 'H';
     static USED = 'U';
     static STAIR = 'X';
+    static WALL = 'W';
     static PIPE_TOP_LEFT = '[';
     static PIPE_TOP_RIGHT = ']';
     static PIPE_LEFT = '(';
@@ -143,6 +144,7 @@ export class TileManager {
                 image = Sprites.get(this.underground ? 'piso_sub' : 'piso');
                 break;
             case TileManager.BRICK:
+            case TileManager.WALL:
             case TileManager.BRICK_COINS:
             case TileManager.BRICK_STAR:
                 image = Sprites.get(this.underground ? 'ladrillo_sub' : 'ladrillo');

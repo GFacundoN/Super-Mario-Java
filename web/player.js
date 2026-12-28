@@ -446,6 +446,16 @@ export class Player {
         this.checkSides(tiles, low);
     }
 
+    landOn(platform) {
+        if (this.speedY < 0 || !platform.holds(this.getX() + 3, this.getX() + 12, this.getY() + 32)) {
+            return;
+        }
+        this.posY = (platform.getY() - 32) << 8;
+        this.speedY = 0;
+        this.stompChain = 0;
+        this.state = Player.GROUND;
+    }
+
     checkSides(tiles, low) {
         for (let side = Player.LEFT; side >= Player.RIGHT; side--) {
             const y = this.getY();

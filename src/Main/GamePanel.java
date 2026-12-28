@@ -187,7 +187,12 @@ public class GamePanel extends JPanel implements Runnable {
                 continueOrEnd();
             }
         } else if (level.getMode() == Level.Mode.FINISHED) {
-            show(Screen.VICTORY);
+            if (level.hasNextStage()) {
+                level.startNextStage();
+                show(Screen.LIVES);
+            } else {
+                show(Screen.VICTORY);
+            }
         }
     }
 
@@ -303,7 +308,7 @@ public class GamePanel extends JPanel implements Runnable {
         drawHud(g2);
         switch (screen) {
             case LIVES:
-                drawCentered(g2, "WORLD 1-1", 88);
+                drawCentered(g2, "WORLD " + level.getStageName(), 88);
                 g2.drawImage(Sprites.get("mario").getSubimage(0, 48, 16, 16), Level.EXTRA + 96, 105, null);
                 g2.drawString("×", Level.EXTRA + 120, 120);
                 g2.drawString(String.format("%2d", level.getLives()), Level.EXTRA + 136, 120);
@@ -331,7 +336,7 @@ public class GamePanel extends JPanel implements Runnable {
         g2.drawImage(Sprites.get("moneda_hud" + TileManager.glow(level.getFrame())), 144, 24, null);
         g2.drawString(String.format("×%02d", level.getCoins()), 152, 32);
         g2.drawString("WORLD", 248, 24);
-        g2.drawString("1-1", 256, 32);
+        g2.drawString(level.getStageName(), 256, 32);
         g2.drawString("TIME", 355, 24);
         if (screen == Screen.PLAYING) {
             g2.drawString(String.format("%03d", level.getTime()), 363, 32);

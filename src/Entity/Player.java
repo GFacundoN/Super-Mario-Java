@@ -444,6 +444,17 @@ public class Player {
         checkSides(tiles, low);
     }
 
+    /** Se apoya en una plataforma móvil si le cayó encima o ya viajaba en ella. */
+    public void landOn(Platform platform) {
+        if (speedY < 0 || !platform.holds(getX() + 3, getX() + 12, getY() + 32)) {
+            return;
+        }
+        posY = (platform.getY() - 32) << 8;
+        speedY = 0;
+        stompChain = 0;
+        state = GROUND;
+    }
+
     private void checkSides(TileManager tiles, boolean low) {
         for (int side = LEFT; side >= RIGHT; side--) {
             int y = getY();
